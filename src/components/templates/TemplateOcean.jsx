@@ -1,6 +1,6 @@
 import React from 'react';
 import CertTemplate from './CertTemplate.jsx';
 
-export default function TemplateOcean({ data, qr, view }) {
-  return <CertTemplate data={data} qr={qr} view={view} accent="#c4161c" accent2="#e02424" bg="#ffffff" />;
+export default function TemplateOcean({ data, qr }) {
+  return <CertTemplate data={data} qr={qr} accent="#0e7490" accent2="#22b8cf" bg="#f0f9ff" />;
 }

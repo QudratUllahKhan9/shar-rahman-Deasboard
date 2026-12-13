@@ -60,11 +60,9 @@ input:focus, select:focus { outline: none; border-color: #2563eb; background: #f
 /* ---------- certificate preview (matches FIRST AID_2.pdf) ---------- */
 .preview-stage { display: flex; justify-content: center; padding: 14px 0; overflow-x: auto; }
 .cert {
-  position: relative; width: 900px; height: 637px; flex-shrink: 0;
-  background: var(--bg);
+  position: relative; flex-shrink: 0;
   box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
   overflow: hidden;
-  font-family: 'Segoe UI', Arial, sans-serif;
 }
 
 .hex-pat {
@@ -224,6 +222,24 @@ input:focus, select:focus { outline: none; border-color: #2563eb; background: #f
   position: absolute; right: 24px; bottom: 28px; z-index: 3;
   width: 68px; height: 68px; background: #fff; padding: 3px;
   border: 1px solid #e2e8f0;
+}
+
+/* ---------- exact SHA PDF template ---------- */
+.cert-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; pointer-events: none;
+}
+.cert-qr { position: absolute; }
+
+.preview-tabs {
+  display: flex; gap: 6px; justify-content: center; padding: 10px 0 0;
+}
+.preview-tabs button {
+  border: 1px solid #d4d9df; background: #fff; padding: 7px 16px;
+  border-radius: 8px; cursor: pointer; font-size: 13px; color: #5b6672;
+}
+.preview-tabs button.on {
+  background: #c4161c; border-color: #c4161c; color: #fff; font-weight: bold;
 }
 
 /* ---------- table ---------- */
