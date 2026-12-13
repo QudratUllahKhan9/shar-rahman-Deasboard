@@ -4,7 +4,7 @@ import CertificateForm from './components/CertificateForm.jsx';
 import LivePreview from './components/LivePreview.jsx';
 import CertificateTable from './components/CertificateTable.jsx';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API = import.meta.env.VITE_API_URL || 'https://shacpr-rahman-backend.vercel.app/';
 
 const emptyForm = {
   holderName: 'ZAHEER AHMED NAZIR AHMED',

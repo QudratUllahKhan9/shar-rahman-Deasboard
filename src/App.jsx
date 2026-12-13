@@ -5,7 +5,7 @@ import LivePreview from './components/LivePreview.jsx';
 import CertificateTable from './components/CertificateTable.jsx';
 import { emptyForm } from './emptyForm.js';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API = import.meta.env.VITE_API_URL || 'https://shacpr-rahman-backend.vercel.app/';
 
 export default function App() {
   const [form, setForm] = useState(emptyForm);
