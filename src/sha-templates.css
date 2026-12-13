@@ -1,0 +1,342 @@
+/* ============================================================
+   SHA ORIGINAL TEMPLATES — pixel-accurate replicas of
+   "ZAHEER AHMED NAZIR AHMED-SHA-TI.pdf" (extracted coordinates)
+   Cert page: 3508 x 2480 pts | Card page: 1064 x 1494 pts
+   All positions/sizes below are converted to % / cqw of the
+   original PDF page so they scale at ANY preview width.
+   ============================================================ */
+
+/* ---------------- Certificate page (page 1) ---------------- */
+.cert-sha {
+  position: relative;
+  width: 900px;
+  aspect-ratio: 3508 / 2480;
+  flex-shrink: 0;
+  container-type: inline-size;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+  overflow: hidden;
+}
+.cert-sha .sha-bg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: fill;
+  z-index: 0;
+}
+
+/* Holder name — Times-Bold 100pt, centered, text bbox top y=1196 */
+.sha-name {
+  position: absolute; top: 48.23%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 700; color: #000;
+  font-size: 2.851cqw;      /* 100pt / 3508 */
+  line-height: 1.38;
+  letter-spacing: 0.02cqw;
+}
+
+/* Course — ArialMT 75pt, centered, y=1547 */
+.sha-course {
+  position: absolute; top: 62.38%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+  font-size: 2.138cqw;      /* 75pt / 3508 */
+  line-height: 1;
+}
+
+/* eCertificateID — ArialMT 50pt, centered, y=1666 */
+.sha-ecert {
+  position: absolute; top: 67.18%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+  font-size: 1.4255cqw;     /* 50pt / 3508 */
+  line-height: 1;
+}
+
+/* Dates — Times-Bold 50pt; values sit on the bg's underlines
+   issue value starts x=1304pt, expiry value starts x=2178pt, y=1838 */
+.sha-date {
+  position: absolute; top: 74.10%; z-index: 2;
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 700; color: #000;
+  font-size: 1.4255cqw;
+  line-height: 1.386;
+  white-space: nowrap;
+}
+.sha-date-issue  { left: 37.18%; }
+.sha-date-expiry { left: 62.08%; }
+
+/* Training center block — Times-Bold 40pt, x=151, y=1848 */
+.sha-tc {
+  position: absolute; top: 74.52%; left: 4.305%; z-index: 2;
+  width: 12.3cqw;
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 700; color: #000;
+  font-size: 1.1404cqw;     /* 40pt / 3508 */
+  line-height: 1.25;
+}
+
+/* QR — original position (2800,2230) size 150x150 pts */
+.sha-qr {
+  position: absolute; z-index: 3;
+  left: 79.82%; top: 89.92%;
+  width: 4.276cqw;
+  height: 6.048%;
+  background: #fff;
+}
+
+/* ---------------- BLS card page (page 3) ---------------- */
+.cert-sha-card {
+  position: relative;
+  width: 532px;
+  aspect-ratio: 1064 / 1494;
+  flex-shrink: 0;
+  container-type: inline-size;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+  overflow: hidden;
+}
+.cert-sha-card .sha-bg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: fill;
+  z-index: 0;
+}
+
+/* Name — Times-Bold 35pt centered, y=338 */
+.sha-card-name {
+  position: absolute; top: 22.62%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 700; color: #000;
+  font-size: 3.289cqw;      /* 35pt / 1064 */
+  line-height: 1.4;
+}
+
+/* Data rows — Times-Bold 20pt; labels x=136, values x=336, y=396 step 24pt */
+.sha-card-rows {
+  position: absolute; top: 26.51%; left: 12.78%; z-index: 2;
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 700; color: #000;
+  font-size: 1.880cqw;      /* 20pt / 1064 */
+  line-height: 1.2;         /* 24pt step */
+  white-space: nowrap;
+}
+.sha-card-rows .lbl { display: inline-block; width: 18.8cqw; } /* 200pt column */
+
+/* QR — original position (800,394) size 150x150 pts */
+.sha-card-qr {
+  position: absolute; z-index: 3;
+  left: 75.19%; top: 26.37%;
+  width: 14.098cqw;
+  height: 10.04%;
+  background: #fff;
+}
+
+/* small screens: let previews shrink */
+@media (max-width: 980px) {
+  .cert-sha { width: 100%; }
+  .cert-sha-card { width: 70%; }
+}
+
+/* ============================================================
+   CLASSIC A4 template — exact replica of cert_1236.pdf
+   Page: 841.89 x 595.28 pt (A4 landscape). All values below are
+   converted from the PDF's extracted text-span coordinates.
+   ============================================================ */
+.cert-cls {
+  position: relative;
+  width: 900px;
+  aspect-ratio: 841.89 / 595.28;
+  flex-shrink: 0;
+  container-type: inline-size;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+  overflow: hidden;
+  font-family: Helvetica, Arial, sans-serif;
+}
+.cert-cls .sha-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.cls-logo {
+  position: absolute; top: 8.75%; z-index: 2;
+  font-size: 0.950cqw; color: #ccaaaa; letter-spacing: .04cqw;
+}
+.cls-logo-l { left: 7.63%; }
+.cls-logo-r { left: 86.72%; }
+
+.cls-title {
+  position: absolute; top: 17.55%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-weight: 700; color: #d31027;
+  font-size: 5.702cqw;      /* 48pt */
+  line-height: 1.38;
+  letter-spacing: .01em;
+}
+.cls-subtitle {
+  position: absolute; top: 29.28%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-weight: 700; color: #ea384d;
+  font-size: 2.613cqw;      /* 22pt */
+  line-height: 1.2;
+}
+.cls-name {
+  position: absolute; top: 45.19%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 700; color: #111111;
+  font-size: 2.970cqw;      /* 25pt */
+  line-height: 1.38;
+  white-space: nowrap;
+}
+.cls-completed {
+  position: absolute; top: 54.13%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-family: 'Times New Roman', Times, serif;
+  font-style: italic; color: #555555;
+  font-size: 1.663cqw;      /* 14pt */
+  line-height: 1.2;
+}
+.cls-course {
+  position: absolute; top: 57.67%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-weight: 700; color: #111111;
+  font-size: 2.257cqw;      /* 19pt */
+  line-height: 1.38;
+  white-space: nowrap;
+}
+.cls-ecert {
+  position: absolute; top: 63.18%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-weight: 700; color: #222222;
+  font-size: 1.307cqw;      /* 11pt */
+  line-height: 1.38;
+}
+.cls-tc {
+  position: absolute; top: 72.92%; left: 5.228%; z-index: 2;
+  width: 18.6cqw;
+  color: #333333;
+  font-size: 1.307cqw;      /* 11pt */
+  line-height: 1.43;
+}
+.cls-tc b { color: #111111; font-weight: 700; }
+
+.cls-date {
+  position: absolute; top: 75.10%; z-index: 2;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 1.544cqw;      /* 13pt */
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.cls-date i { color: #333333; }
+.cls-date b { color: #111111; font-weight: 700; }
+.cls-date-issue  { left: 29.30%; }
+.cls-date-expiry { left: 52.93%; }
+
+.cls-sign {
+  position: absolute; top: 83.57%; z-index: 2;
+  width: 13.2cqw; text-align: center;
+}
+.cls-sign-l { left: 15.68%; }
+.cls-sign-r { left: 71.51%; }
+.cls-script {
+  font-family: 'Times New Roman', Times, serif;
+  font-style: italic; color: #1b3fa0;
+  font-size: 3.326cqw;      /* 28pt */
+  line-height: 1.22;
+}
+.cls-sign-name {
+  font-weight: 700; color: #111111;
+  font-size: 1.307cqw;      /* 11pt */
+  margin-top: 1.1cqw;
+}
+.cls-sign-role {
+  font-family: 'Times New Roman', Times, serif;
+  font-style: italic; color: #333333;
+  font-size: 1.069cqw;      /* 9pt */
+  margin-top: .35cqw;
+}
+.cls-seal {
+  position: absolute; top: 88.9%; left: 50%; transform: translateX(-50%);
+  z-index: 2; color: #4a6fb5;
+  font-size: 1.069cqw;      /* 9pt */
+  letter-spacing: .05em;
+}
+.cls-qr {
+  position: absolute; z-index: 3;
+  left: 89.07%; top: 82.87%;
+  width: 7.364cqw;          /* 62pt */
+  height: 10.41%;
+  background: #fff;
+}
+
+@media (max-width: 980px) {
+  .cert-cls { width: 100%; }
+}
+
+/* ============================================================
+   FIRST AID template — exact replica of "FIRST AID.pdf"
+   Artwork: 4872 x 3444 px. Coordinates from ink-box detection.
+   ============================================================ */
+.cert-fa {
+  position: relative;
+  width: 900px;
+  aspect-ratio: 4872 / 3444;
+  flex-shrink: 0;
+  container-type: inline-size;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+  overflow: hidden;
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+}
+.cert-fa .sha-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.fa-name {
+  position: absolute; top: 48.35%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-weight: 700; color: #111827;
+  font-size: 4.0cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.fa-course {
+  position: absolute; top: 57.4%; left: 0; width: 100%;
+  text-align: center; z-index: 2;
+  font-weight: 600; color: #111827;
+  font-size: 2.8cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.fa-datelabel {
+  position: absolute; top: 73.95%; z-index: 2;
+  font-style: italic; color: #4b5563;
+  font-size: 1.45cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.fa-dateval {
+  position: absolute; top: 73.7%; z-index: 2;
+  font-weight: 700; color: #111827;
+  font-size: 2.0cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.fa-tc {
+  position: absolute; top: 75.3%; left: 4.35%; width: 23.34%;
+  z-index: 2; text-align: center;
+  font-weight: 700; color: #1f2937;
+  font-size: 1.15cqw;
+  line-height: 1.55;
+}
+.fa-qr {
+  position: absolute; z-index: 3;
+  left: 79.56%; top: 75.44%;
+  width: 14.84cqw;
+  height: 20.29%;
+  background: #fff;
+}
+
+@media (max-width: 980px) {
+  .cert-fa { width: 100%; }
+}
