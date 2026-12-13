@@ -4,7 +4,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import App from './App.jsx';
 import VerifyPage from './pages/VerifyPage.jsx';
 import './styles.css';
-import './sha-templates.css';
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>

@@ -1,37 +1,8 @@
-import React, { useState } from 'react';
-import { TEMPLATE_META } from '../components/LivePreview.jsx';
-import { exportCertificatePdf, verifyUrl } from '../pdfExport.jsx';
+import React from 'react';
+import api from '../api.js';
 
 export default function CertificateTable({ certs, onEdit, onDelete }) {
-  const [busyId, setBusyId] = useState(null);
   const fmt = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-
-  const downloadPdf = async (c) => {
-    setBusyId(c._id);
-    try {
-      // Use the record's design; if the backend dropped it, fall back to the
-      // design selected at generation time (cached locally by App.jsx).
-      let cached = {};
-      try { cached = JSON.parse(localStorage.getItem('certTemplates') || '{}'); } catch {}
-      const tpl = c.template || cached[c.eCertificateID] || 'sha_original';
-      const T = TEMPLATE_META[tpl]?.component || TEMPLATE_META.sha_original.component;
-      // Real .pdf from the record's own saved design, dynamic QR inside.
-      await exportCertificatePdf(c, T);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const downloadQr = async (c) => {
-    const QRCode = (await import('qrcode')).default;
-    const canvas = await QRCode.toCanvas(verifyUrl(c.eCertificateID), {
-      width: 1024, margin: 2, errorCorrectionLevel: 'M',
-    });
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = `qrcode_${c.eCertificateID}.png`;
-    a.click();
-  };
 
   return (
     <div className="card table-card">
@@ -58,19 +29,14 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
                 <td><span className={`pill ${c.status.toLowerCase()}`}>{c.status}</span></td>
                 <td className="mono">{c.eCertificateID}</td>
                 <td>
-                  <a href={verifyUrl(c.eCertificateID)} target="_blank" rel="noreferrer" title={verifyUrl(c.eCertificateID)}>🔗 QR</a>
-                  {' '}
-                  <button className="btn tiny link" onClick={() => downloadQr(c)} title="Download QR PNG (1024px)">⬇</button>
+                  {c.qrUrl
+                    ? <a href={c.qrUrl} target="_blank" rel="noreferrer">🔗 QR</a>
+                    : '—'}
                 </td>
                 <td>
-                  <button
-                    className="btn tiny link"
-                    onClick={() => downloadPdf(c)}
-                    disabled={busyId === c._id}
-                    title={`Download certificate_${c.eCertificateID}.pdf (saved design, Full HD)`}
-                  >
-                    {busyId === c._id ? '⏳ …' : '📄 PDF'}
-                  </button>
+                  {c.pdfUrl
+                    ? <a href={c.pdfUrl} target="_blank" rel="noreferrer">📄 PDF</a>
+                    : '—'}
                 </td>
                 <td>
                   <button className="btn tiny" onClick={() => onEdit(c)}>Edit</button>{' '}
