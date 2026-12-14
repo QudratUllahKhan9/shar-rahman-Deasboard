@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TEMPLATE_META } from '../components/LivePreview.jsx';
-import { exportCertificatePdf, verifyUrl } from '../pdfExport.jsx';
+import { exportZaheerBundlePdf, otherCourseOf, verifyUrl } from '../pdfExport.jsx';
 
 export default function CertificateTable({ certs, onEdit, onDelete }) {
   const [busyId, setBusyId] = useState(null);
@@ -14,9 +14,15 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
       let cached = {};
       try { cached = JSON.parse(localStorage.getItem('certTemplates') || '{}'); } catch {}
       const tpl = c.template || cached[c.eCertificateID] || 'sha_original';
-      const T = TEMPLATE_META[tpl]?.component || TEMPLATE_META.sha_original.component;
-      // Real .pdf from the record's own saved design, dynamic QR inside.
-      await exportCertificatePdf(c, T);
+      // 4-page Zaheer-style bundle: this course cert + other course cert +
+      // BLS card + HSFA card. Registration ID / dates / name come from the
+      // record; layout, artwork and fonts are the fixed SHA-TI design.
+      await exportZaheerBundlePdf(c, [
+        [TEMPLATE_META.sha_original.component, { courseName: c.courseName }],
+        [TEMPLATE_META.sha_original.component, { courseName: otherCourseOf(c.courseName) }],
+        [TEMPLATE_META.sha_card.component, {}],
+        [TEMPLATE_META.sha_card_hsfa.component, {}],
+      ]);
     } finally {
       setBusyId(null);
     }

@@ -44,6 +44,24 @@ export default function LivePreview({ form }) {
     }
   };
 
+  // 4-page bundle: cert (this course) + cert (other course) + both cards —
+  // same page order and layout as the original Zaheer SHA-TI.pdf.
+  const downloadBundle = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { exportZaheerBundlePdf, otherCourseOf } = await import('../pdfExport.jsx');
+      await exportZaheerBundlePdf(form, [
+        [TemplateShaOriginal, { courseName: form.courseName }],
+        [TemplateShaOriginal, { courseName: otherCourseOf(form.courseName) }],
+        [TemplateShaCard, {}],
+        [TemplateShaCardHsfa, {}],
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // Separate high-res QR PNG download (1024px).
   const downloadQr = async () => {
     const url = verifyUrl(form.eCertificateID);
@@ -72,6 +90,9 @@ export default function LivePreview({ form }) {
       <div className="btn-row">
         <button className="btn primary" onClick={downloadPdf} disabled={busy}>
           {busy ? '⏳ …' : '⬇ PDF (Full HD)'}
+        </button>
+        <button className="btn primary" onClick={downloadBundle} disabled={busy}>
+          {busy ? '⏳ …' : '⬇ PDF (4-page Zaheer bundle)'}
         </button>
         <button className="btn ghost" onClick={downloadQr}>
           ⬇ QR (PNG 1024px)
