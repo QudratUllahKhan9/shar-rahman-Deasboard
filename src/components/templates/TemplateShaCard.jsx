@@ -35,7 +35,7 @@ export default function TemplateShaCard({ data, qr }) {
     ['eCertificateID:', data.eCertificateID],
     ['Training Center:', data.trainingCenter],
   ];
-  const title = String(data.courseName || 'BLS Provider');
+  const title = String(data.courseName || 'SHA BLS Provider');
 
   return (
     <div className="cert-sha-card">

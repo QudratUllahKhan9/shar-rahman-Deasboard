@@ -30,7 +30,7 @@ export default function TemplateShaCardHsfa({ data, qr }) {
     ['eCertificateID:', data.eCertificateID],
     ['Training Center:', data.trainingCenter],
   ];
-  const title = String(data.courseName || 'Hearts Savor First Aid');
+  const title = String(data.courseName || 'SHA HSFA CPR AED COURSE');
 
   return (
     <div className="cert-sha-card">

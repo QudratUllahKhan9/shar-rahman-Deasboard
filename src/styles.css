@@ -290,3 +290,6 @@ input:focus, select:focus { outline: none; border-color: #2563eb; background: #f
 .bundle-item.bundle-red figcaption { border-left: 3px solid #d31027; padding-left: 6px; }
 .bundle-item.bundle-blue figcaption { border-left: 3px solid #1b62a8; padding-left: 6px; }
 .bundle-item.bundle-yellow figcaption { border-left: 3px solid #ffd400; padding-left: 6px; }
+
+.verify-table .course-value { font-weight: 800; color: #0f172a; }
+.qr-note { display: block; margin-top: 3px; font-size: 9.5px; color: #64748b; font-weight: 400; word-break: break-all; }

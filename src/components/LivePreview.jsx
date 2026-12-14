@@ -8,12 +8,12 @@ import { bundlePages } from '../pdfExport.jsx';
 import { resolvePageCourses } from '../coursePages.js';
 
 export const TEMPLATE_META = {
-  sha_original:  { component: TemplateShaOriginal,  label: 'SHA Original Certificate' },
-  sha_card:      { component: TemplateShaCard,      label: 'SHA BLS Provider Card' },
-  sha_card_hsfa: { component: TemplateShaCardHsfa,  label: 'SHA Heartsaver First Aid Card' },
+  sha_original:  { component: TemplateShaOriginal,  label: 'SHA Original Certificate', qrPage: 'red1' },
+  sha_card:      { component: TemplateShaCard,      label: 'SHA BLS Provider Card',    qrPage: 'blue' },
+  sha_card_hsfa: { component: TemplateShaCardHsfa,  label: 'SHA Heartsaver First Aid Card', qrPage: 'yellow' },
 };
 
-// One small page of the 4-page bundle gallery.
+// One small page of the 4-page bundle gallery — each with its OWN QR.
 function Thumb({ page, qr }) {
   const isCert = page.kind === 'cert';
   const w = isCert ? 900 : 532;
@@ -27,23 +27,36 @@ function Thumb({ page, qr }) {
           <T data={page.data} qr={qr} />
         </div>
       </div>
-      <figcaption>{page.title}</figcaption>
+      <figcaption>
+        {page.title}
+        <br />
+        <small className="qr-note">QR → {verifyUrl(page.data.eCertificateID, page.qrPage)}</small>
+      </figcaption>
     </figure>
   );
 }
 
 export default function LivePreview({ form }) {
-  const [qr, setQr] = useState('');
+  const [qrs, setQrs] = useState({});
   const [busy, setBusy] = useState(false);
   const stageRef = useRef(null);
 
-  useEffect(() => {
-    makeVerifyQr(form.eCertificateID).then(setQr);
-  }, [form.eCertificateID]);
-
+  const courses = resolvePageCourses(form);
   const meta = TEMPLATE_META[form.template] || TEMPLATE_META.sha_original;
   const T = meta.component;
-  const courses = resolvePageCourses(form);
+
+  // one QR per page (different `page` key -> different course on verify page)
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const next = {};
+      for (const key of ['red1', 'red2', 'blue', 'yellow']) {
+        next[key] = await makeVerifyQr(form.eCertificateID, key);
+      }
+      if (alive) setQrs(next);
+    })();
+    return () => { alive = false; };
+  }, [form.eCertificateID]);
 
   // the single big preview shows the selected design carrying ITS OWN course
   const singleData =
@@ -79,13 +92,13 @@ export default function LivePreview({ form }) {
   };
 
   const downloadQr = async () => {
-    const canvas = await QRCode.toCanvas(verifyUrl(form.eCertificateID), {
+    const canvas = await QRCode.toCanvas(verifyUrl(form.eCertificateID, meta.qrPage), {
       width: 1024, margin: 2, errorCorrectionLevel: 'M',
     });
     const a = document.createElement('a');
     const id = (form.eCertificateID || 'preview').trim();
     a.href = canvas.toDataURL('image/png');
-    a.download = `qrcode_${id}.png`;
+    a.download = `qrcode_${id}_${meta.qrPage}.png`;
     a.click();
   };
 
@@ -93,8 +106,8 @@ export default function LivePreview({ form }) {
     <div className="card preview-card">
       <h2>👁 Live Preview — {meta.label}</h2>
       <p className="hint">
-        QR me dynamic verify URL hota hai (eCertificate ID ke saath) — scan karne par
-        verification page khulega jo live data dikhata hai.
+        Har page ka apna QR hai — scan karne par wahi page ka course dikhta hai
+        (blue card → blue ka course, yellow card → yellow ka course).
       </p>
       <div
         className="preview-stage"
@@ -104,7 +117,7 @@ export default function LivePreview({ form }) {
           minWidth: '100%',
         }}
       >
-        <T data={singleData} qr={qr} />
+        <T data={singleData} qr={qrs[meta.qrPage]} />
       </div>
       <div className="btn-row">
         <button className="btn primary" onClick={downloadPdf} disabled={busy}>
@@ -118,7 +131,7 @@ export default function LivePreview({ form }) {
 
       <h3 className="bundle-title">🧾 4-page bundle — bilkul yahi PDF me jaayega</h3>
       <div className="bundle-strip">
-        {pages.map((p) => <Thumb key={p.key} page={p} qr={qr} />)}
+        {pages.map((p) => <Thumb key={p.key} page={p} qr={qrs[p.qrPage]} />)}
       </div>
     </div>
   );

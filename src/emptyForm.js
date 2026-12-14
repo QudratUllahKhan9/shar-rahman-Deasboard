@@ -4,8 +4,8 @@ export const emptyForm = {
   // one independent course title per page of the 4-page bundle
   courseRed1: 'SHA BLS PROVIDER',
   courseRed2: 'SHA HSFA CPR AED COURSE',
-  courseBlue: 'BLS Provider',
-  courseYellow: 'Hearts Savor First Aid',
+  courseBlue: 'SHA BLS Provider',
+  courseYellow: 'SHA HSFA CPR AED COURSE',
   trainingCenter: 'EASTERN UNITED TRAINING CENTER',
   registrationId: '439462',
   validFrom: '2026-11-04',

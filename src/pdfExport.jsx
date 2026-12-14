@@ -42,35 +42,36 @@ export async function exportNodeAsPdf(node, eCertificateID) {
 //
 //   page 1  RED certificate      courseRed1  (default SHA BLS PROVIDER)
 //   page 2  RED certificate      courseRed2  (default SHA HSFA CPR AED COURSE)
-//   page 3  BLUE BLS card        courseBlue  (default BLS Provider)
-//   page 4  YELLOW HSFA card     courseYellow(default Hearts Savor First Aid)
+//   page 3  BLUE BLS card        courseBlue  (default SHA BLS Provider)
+//   page 4  YELLOW HSFA card     courseYellow(default SHA HSFA CPR AED COURSE)
 //
-// The design of a page is FIXED by its colour; only the course text is free.
+// Each page carries its OWN QR: same eCertificateID, different `page` key, so
+// scanning the blue card's code shows the blue card's course — not page 1's.
 export function bundlePages(record = {}) {
   const c = resolvePageCourses(record);
   const base = { ...record };
 
   return [
     {
-      key: 'p1', kind: 'cert', colour: 'red',
+      key: 'p1', qrPage: 'red1', kind: 'cert', colour: 'red',
       title: `Page 1 · Red certificate — ${c.red1}`,
       Component: TemplateShaOriginal,
       data: { ...base, courseRed1: c.red1, courseName: c.red1 },
     },
     {
-      key: 'p2', kind: 'cert', colour: 'red',
+      key: 'p2', qrPage: 'red2', kind: 'cert', colour: 'red',
       title: `Page 2 · Red certificate — ${c.red2}`,
       Component: TemplateShaOriginal,
       data: { ...base, courseRed2: c.red2, courseName: c.red2 },
     },
     {
-      key: 'p3', kind: 'card', colour: 'blue',
+      key: 'p3', qrPage: 'blue', kind: 'card', colour: 'blue',
       title: `Page 3 · Blue BLS card — ${c.blue}`,
       Component: TemplateShaCard,
       data: { ...base, courseBlue: c.blue, courseName: c.blue },
     },
     {
-      key: 'p4', kind: 'card', colour: 'yellow',
+      key: 'p4', qrPage: 'yellow', kind: 'card', colour: 'yellow',
       title: `Page 4 · Yellow HSFA card — ${c.yellow}`,
       Component: TemplateShaCardHsfa,
       data: { ...base, courseYellow: c.yellow, courseName: c.yellow },
@@ -78,11 +79,21 @@ export function bundlePages(record = {}) {
   ];
 }
 
+// QR images for all four pages of one record.
+export async function bundleQrs(eCertificateID) {
+  const out = {};
+  for (const p of bundlePages({ eCertificateID })) {
+    out[p.qrPage] = await makeVerifyQr(eCertificateID, p.qrPage);
+  }
+  return out;
+}
+
 // The 4-page "ZAHEER"-style bundle PDF.
 export async function exportZaheerBundlePdf(record) {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  const qr = await makeVerifyQr(record.eCertificateID);
   const pages = bundlePages(record);
+  const qrs = {};
+  for (const p of pages) qrs[p.qrPage] = await makeVerifyQr(record.eCertificateID, p.qrPage);
 
   const hosts = [];
   const roots = [];
@@ -93,7 +104,7 @@ export async function exportZaheerBundlePdf(record) {
       document.body.appendChild(host);
       const root = createRoot(host);
       const T = page.Component;
-      root.render(<T data={page.data} qr={qr} />);
+      root.render(<T data={page.data} qr={qrs[page.qrPage]} />);
       hosts.push(host);
       roots.push(root);
     }

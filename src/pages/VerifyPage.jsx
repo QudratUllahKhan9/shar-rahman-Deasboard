@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '../api.js';
+import { courseForPage, PAGE_DOC_LABEL, PAGE_COURSES } from '../coursePages.js';
 
 export default function VerifyPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
-  // ?id= from QR URL (…/Certificates/VerifyECertifictae?id=123)
+  // ?id= from QR URL (…/Certificates/VerifyECertifictae?id=123&page=blue)
   const qrId = searchParams.get('id');
+  const pageKey = (searchParams.get('page') || '').toLowerCase();
   const activeId = qrId || id;
 
   const [cert, setCert] = useState(null);
@@ -33,6 +35,12 @@ export default function VerifyPage() {
 
   const fmt = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
+  // THIS page's own course — the whole point: the blue card's QR must show the
+  // blue card's course, the yellow card's QR the yellow one, and so on.
+  const shownCourse = cert ? courseForPage(cert, pageKey) : '';
+  const docLabel = PAGE_DOC_LABEL[pageKey] || '';
+  const knownPage = PAGE_COURSES.some((p) => p.key === pageKey);
+
   return (
     <div className="verify-page">
       <div className="card verify-card">
@@ -46,15 +54,24 @@ export default function VerifyPage() {
           <table className="verify-table">
             <tbody>
               <tr><th>Certificate Holder Name</th><td>{cert.holderName}</td></tr>
-              <tr><th>Course Name</th><td>{cert.courseName}</td></tr>
+              <tr>
+                <th>Course Name</th>
+                <td className="course-value">{shownCourse}</td>
+              </tr>
+              {knownPage && (
+                <tr><th>Document</th><td>{docLabel}</td></tr>
+              )}
               <tr><th>Training Center</th><td>{cert.trainingCenter}</td></tr>
               <tr><th>Certificate Valid From</th><td>{fmt(cert.validFrom)}</td></tr>
               <tr><th>Certificate Expiry Date</th><td>{fmt(cert.expiryDate)}</td></tr>
               <tr>
                 <th>Certificate Status</th>
-                <td><span className={`pill ${cert.status.toLowerCase()}`}>{cert.status}</span></td>
+                <td><span className={`pill ${String(cert.status).toLowerCase()}`}>{cert.status}</span></td>
               </tr>
               <tr><th>eCertificate ID</th><td className="mono">{cert.eCertificateID}</td></tr>
+              {cert.registrationId && (
+                <tr><th>Registration ID</th><td className="mono">{cert.registrationId}</td></tr>
+              )}
             </tbody>
           </table>
         )}
@@ -66,7 +83,7 @@ export default function VerifyPage() {
             <input
               id="cert-id-input"
               value={inputId}
-              placeholder="e.g. 751957122642"
+              placeholder="e.g. 112290"
               onChange={(e) => setInputId(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && lookup(inputId)}
             />
