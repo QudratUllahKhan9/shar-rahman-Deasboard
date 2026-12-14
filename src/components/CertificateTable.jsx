@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { exportZaheerBundlePdf, verifyUrl, normalizeCourse } from '../pdfExport.jsx';
+import { exportZaheerBundlePdf, verifyUrl } from '../pdfExport.jsx';
+import { resolvePageCourses } from '../coursePages.js';
 
 export default function CertificateTable({ certs, onEdit, onDelete }) {
   const [busyId, setBusyId] = useState(null);
@@ -8,9 +9,7 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
   const downloadPdf = async (c) => {
     setBusyId(c._id);
     try {
-      // 4 pages: this course cert + other course cert + blue BLS card +
-      // yellow HSFA card. Registration ID / dates / name come from the record.
-      await exportZaheerBundlePdf({ ...c, courseName: normalizeCourse(c.courseName) });
+      await exportZaheerBundlePdf(c);
     } finally {
       setBusyId(null);
     }
@@ -36,43 +35,47 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
         <table>
           <thead>
             <tr>
-              <th>Holder</th><th>Course</th><th>Center</th><th>Reg ID</th>
+              <th>Holder</th><th>Page 1 (red)</th><th>Page 2 (red)</th>
+              <th>Page 3 (blue)</th><th>Page 4 (yellow)</th><th>Reg ID</th>
               <th>Valid From</th><th>Expiry</th><th>Status</th>
               <th>eCert ID</th><th>QR</th><th>PDF</th><th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {certs.map((c) => (
-              <tr key={c._id}>
-                <td>{c.holderName}</td>
-                <td>{c.courseName}</td>
-                <td>{c.trainingCenter}</td>
-                <td className="mono">{c.registrationId || '—'}</td>
-                <td>{fmt(c.validFrom)}</td>
-                <td>{fmt(c.expiryDate)}</td>
-                <td><span className={`pill ${c.status.toLowerCase()}`}>{c.status}</span></td>
-                <td className="mono">{c.eCertificateID}</td>
-                <td>
-                  <a href={verifyUrl(c.eCertificateID)} target="_blank" rel="noreferrer" title={verifyUrl(c.eCertificateID)}>🔗 QR</a>
-                  {' '}
-                  <button className="btn tiny link" onClick={() => downloadQr(c)} title="Download QR PNG (1024px)">⬇</button>
-                </td>
-                <td>
-                  <button
-                    className="btn tiny link"
-                    onClick={() => downloadPdf(c)}
-                    disabled={busyId === c._id}
-                    title={`Download certificate_${c.eCertificateID}_4page.pdf`}
-                  >
-                    {busyId === c._id ? '⏳ …' : '📄 PDF'}
-                  </button>
-                </td>
-                <td>
-                  <button className="btn tiny" onClick={() => onEdit(c)}>Edit</button>{' '}
-                  <button className="btn tiny danger" onClick={() => onDelete(c._id)}>Delete</button>
-                </td>
-              </tr>
-            ))}
+            {certs.map((c) => {
+              const cr = resolvePageCourses(c);
+              return (
+                <tr key={c._id}>
+                  <td>{c.holderName}</td>
+                  <td>{cr.red1}</td>
+                  <td>{cr.red2}</td>
+                  <td>{cr.blue}</td>
+                  <td>{cr.yellow}</td>
+                  <td className="mono">{c.registrationId || '—'}</td>
+                  <td>{fmt(c.validFrom)}</td>
+                  <td>{fmt(c.expiryDate)}</td>
+                  <td><span className={`pill ${c.status.toLowerCase()}`}>{c.status}</span></td>
+                  <td className="mono">{c.eCertificateID}</td>
+                  <td>
+                    <a href={verifyUrl(c.eCertificateID)} target="_blank" rel="noreferrer">🔗</a>{' '}
+                    <button className="btn tiny link" onClick={() => downloadQr(c)}>⬇</button>
+                  </td>
+                  <td>
+                    <button
+                      className="btn tiny link"
+                      onClick={() => downloadPdf(c)}
+                      disabled={busyId === c._id}
+                    >
+                      {busyId === c._id ? '⏳ …' : '📄 PDF'}
+                    </button>
+                  </td>
+                  <td>
+                    <button className="btn tiny" onClick={() => onEdit(c)}>Edit</button>{' '}
+                    <button className="btn tiny danger" onClick={() => onDelete(c._id)}>Delete</button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}

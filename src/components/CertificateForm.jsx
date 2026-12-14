@@ -1,14 +1,37 @@
 import React from 'react';
-import { COURSE_BLS, COURSE_HSFA } from '../courseMap.js';
+import { PAGE_COURSES } from '../coursePages.js';
 
-const TEMPLATE_LABELS = [
+const DESIGNS = [
   { value: 'sha_original',  label: '1 — SHA Original Certificate (red, full page)' },
   { value: 'sha_card',      label: '2 — SHA BLS Provider Card (blue)' },
   { value: 'sha_card_hsfa', label: '3 — SHA Heartsaver First Aid Card (yellow)' },
 ];
 
+// Course per page — each row is its own input. Editing one row changes only
+// that page's title; the page design (colour/artwork) never moves.
+function CourseRow({ item, form, setField }) {
+  return (
+    <div className="course-row">
+      <span className="course-chip" style={{ background: item.chip, color: item.tone }}>
+        {item.page}
+      </span>
+      <div className="course-row-body">
+        <label htmlFor={`f-${item.field}`}>
+          {item.design}
+        </label>
+        <input
+          id={`f-${item.field}`}
+          value={form[item.field] || ''}
+          onChange={(e) => setField(item.field, e.target.value)}
+          placeholder={item.key}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function CertificateForm({
-  form, setField, onGenerate, onSaveReg, busy, editing, onCancelEdit,
+  form, setField, onGenerate, onSaveReg, onSaveCourses, busy, editing, onCancelEdit,
 }) {
   return (
     <div className="card">
@@ -21,22 +44,6 @@ export default function CertificateForm({
         onChange={(e) => setField('holderName', e.target.value)}
         placeholder="ZAHEER AHMED NAZIR AHMED"
       />
-
-      <label htmlFor="f-course">Course name</label>
-      <input
-        id="f-course"
-        value={form.courseName}
-        onChange={(e) => setField('courseName', e.target.value)}
-        placeholder="SHA BLS PROVIDER"
-      />
-      <div className="quick-pick">
-        <button type="button" className="btn tiny" onClick={() => setField('courseName', COURSE_BLS)}>
-          🔵 {COURSE_BLS}
-        </button>
-        <button type="button" className="btn tiny" onClick={() => setField('courseName', COURSE_HSFA)}>
-          🟡 {COURSE_HSFA}
-        </button>
-      </div>
 
       <label htmlFor="f-tc">Training center</label>
       <input
@@ -56,9 +63,7 @@ export default function CertificateForm({
         <button type="button" className="btn tiny" onClick={onSaveReg} disabled={!form.registrationId}>
           💾 Save Registration ID
         </button>
-        <span className="hint small">
-          Blue BLS card + yellow HSFA card dono par ye ID print hoti hai.
-        </span>
+        <span className="hint small">Blue + yellow card dono par ye ID print hoti hai.</span>
       </div>
 
       <div className="row">
@@ -90,16 +95,31 @@ export default function CertificateForm({
         placeholder="112290"
       />
 
-      <label htmlFor="f-template">Certificate design (single-page preview)</label>
+      <h3 className="section-title">🎨 Course name — har page ka apna</h3>
+      <p className="hint small">
+        Char pages, char alag course title. Jo box me likha hai wahi us page par
+        chhapta hai — colour/design change nahi hota.
+      </p>
+      <div className="course-list">
+        {PAGE_COURSES.map((item) => (
+          <CourseRow key={item.key} item={item} form={form} setField={setField} />
+        ))}
+      </div>
+      <div className="quick-pick">
+        <button type="button" className="btn tiny" onClick={onSaveCourses}>
+          💾 Save course names
+        </button>
+        <span className="hint small">Ye naamo ko record ke saath save karta hai.</span>
+      </div>
+
+      <label htmlFor="f-template">Preview design (single page)</label>
       <select
         id="f-template"
         value={form.template}
         onChange={(e) => setField('template', e.target.value)}
       >
-        {TEMPLATE_LABELS.map((t) => (
-          <option key={t.value} value={t.value}>
-            {t.label}
-          </option>
+        {DESIGNS.map((t) => (
+          <option key={t.value} value={t.value}>{t.label}</option>
         ))}
       </select>
 
@@ -119,9 +139,7 @@ export default function CertificateForm({
           {editing ? '💾 Update Record' : '⚡ Generate Certificate'}
         </button>
         {editing && (
-          <button className="btn ghost" onClick={onCancelEdit}>
-            Cancel
-          </button>
+          <button className="btn ghost" onClick={onCancelEdit}>Cancel</button>
         )}
       </div>
     </div>

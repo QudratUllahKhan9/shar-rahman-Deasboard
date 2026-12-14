@@ -1,12 +1,13 @@
 import React from 'react';
-import bg from '../../assets/bg-card.jpg';
+import bg from '../../assets/bg-card-blank.jpg';
 
 // PIXEL-FAITHFUL replica of the official SHA BLS Provider card
-// (page 3 of SHA-TI.pdf). Exact extracted coordinates.
+// (page 3 of SHA-TI.pdf). The card artwork is the original flattened image
+// with the baked-in "BLS Provider" title erased, so the course name now comes
+// from the form (courseBlue) and can be changed any time — the blue design
+// itself never changes.
 const fmtDate = (d) => {
   if (!d) return '';
-  // Date-only strings (YYYY-MM-DD) must NOT go through new Date() — the UTC
-  // parse shifted the day by one (Nov 04 -> Nov 03). Format them directly.
   if (/^\d{4}-\d{2}-\d{2}/.test(d)) {
     const [y, m, day] = String(d).slice(0, 10).split('-').map(Number);
     const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -20,6 +21,12 @@ const fmtDate = (d) => {
     .replace(',', '');
 };
 
+// Shrink long free-text titles so they always stay inside the card.
+export const fitSize = (text, maxCqw, widthCqw = 72, k = 0.56) => {
+  const n = String(text || '').length || 1;
+  return Math.min(maxCqw, widthCqw / (n * k));
+};
+
 export default function TemplateShaCard({ data, qr }) {
   const rows = [
     ['Registration ID:', data.registrationId],
@@ -28,10 +35,18 @@ export default function TemplateShaCard({ data, qr }) {
     ['eCertificateID:', data.eCertificateID],
     ['Training Center:', data.trainingCenter],
   ];
+  const title = String(data.courseName || 'BLS Provider');
 
   return (
     <div className="cert-sha-card">
       <img className="sha-bg" src={bg} alt="" />
+
+      <div
+        className="sha-card-title"
+        style={{ fontSize: `${fitSize(title, 6.4).toFixed(2)}cqw`, color: '#1d70b8' }}
+      >
+        {title}
+      </div>
 
       <div className="sha-card-name">{data.holderName}</div>
 

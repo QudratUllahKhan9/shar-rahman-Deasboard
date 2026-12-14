@@ -3,20 +3,15 @@ import { createRoot } from 'react-dom/client';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { makeVerifyQr, verifyUrl } from './verifyUrl.js';
-import {
-  COURSE_BLS,
-  COURSE_HSFA,
-  normalizeCourse,
-  otherCourseOf,
-} from './courseMap.js';
+import { resolvePageCourses, PAGE_COURSE_DEFAULTS } from './coursePages.js';
 import TemplateShaOriginal from './components/templates/TemplateShaOriginal.jsx';
 import TemplateShaCard from './components/templates/TemplateShaCard.jsx';
 import TemplateShaCardHsfa from './components/templates/TemplateShaCardHsfa.jsx';
 
-export { otherCourseOf, normalizeCourse, COURSE_BLS, COURSE_HSFA };
+export { verifyUrl, PAGE_COURSE_DEFAULTS };
 
 // Renders one already-mounted certificate node into a real .pdf file
-// at Full HD+ resolution (html2canvas scale 3 ≈ 2800-2940 px wide).
+// at Full HD+ resolution (html2canvas scale 3).
 export async function exportNodeAsPdf(node, eCertificateID) {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const imgs = Array.from(node.querySelectorAll('img'));
@@ -28,93 +23,62 @@ export async function exportNodeAsPdf(node, eCertificateID) {
     )
   );
   const canvas = await html2canvas(node, {
-    scale: 3,
-    useCORS: true,
-    backgroundColor: '#ffffff',
-    logging: false,
+    scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false,
   });
   const w = node.offsetWidth;
   const h = node.offsetHeight;
   const pdf = new jsPDF({
     orientation: w >= h ? 'landscape' : 'portrait',
-    unit: 'px',
-    format: [w, h],
-    compress: true,
+    unit: 'px', format: [w, h], compress: true,
   });
   pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, w, h);
   const id = (eCertificateID || '').trim();
   pdf.save(id ? `certificate_${id}.pdf` : 'certificate.pdf');
 }
 
-// Builds (off-screen) the certificate for a stored record and downloads
-// its PDF — used by the 📄 PDF button in the table.
-export async function exportCertificatePdf(record, TemplateComponent) {
-  const qr = await makeVerifyQr(record.eCertificateID);
-
-  const host = document.createElement('div');
-  host.style.cssText = 'position:fixed;left:-10000px;top:0;';
-  document.body.appendChild(host);
-  const root = createRoot(host);
-  root.render(<TemplateComponent data={record} qr={qr} />);
-  await new Promise((res) => setTimeout(res, 350));
-  try {
-    await exportNodeAsPdf(host.firstElementChild, record.eCertificateID);
-  } finally {
-    root.unmount();
-    host.remove();
-  }
-}
-
-export { verifyUrl };
-
 // ---------------------------------------------------------------------------
-// 4-page bundle — ONE definition shared by the live preview gallery and the
-// PDF export, so what you see on screen is exactly what lands in the file.
+// The 4-page bundle — ONE definition shared by the live preview gallery and
+// the PDF export, so the screen and the file can never disagree.
 //
-//   page 1  A4 certificate, selected course   (red, landscape)
-//   page 2  A4 certificate, opposite course   (red, landscape)
-//   page 3  BLS Provider card                 (blue,  portrait)
-//   page 4  Heartsaver First Aid card         (yellow, portrait)
+//   page 1  RED certificate      courseRed1  (default SHA BLS PROVIDER)
+//   page 2  RED certificate      courseRed2  (default SHA HSFA CPR AED COURSE)
+//   page 3  BLUE BLS card        courseBlue  (default BLS Provider)
+//   page 4  YELLOW HSFA card     courseYellow(default Hearts Savor First Aid)
 //
-// Everything that varies lives in the `data` object of each page:
-// holder name, course, dates, REGISTRATION ID, eCertificateID, training center.
+// The design of a page is FIXED by its colour; only the course text is free.
 export function bundlePages(record = {}) {
-  const primary = normalizeCourse(record.courseName);
-  const secondary = otherCourseOf(primary);
+  const c = resolvePageCourses(record);
+  const base = { ...record };
 
   return [
     {
-      key: 'p1',
-      kind: 'cert',
-      title: `Page 1 · Certificate — ${primary}`,
+      key: 'p1', kind: 'cert', colour: 'red',
+      title: `Page 1 · Red certificate — ${c.red1}`,
       Component: TemplateShaOriginal,
-      data: { ...record, courseName: primary },
+      data: { ...base, courseRed1: c.red1, courseName: c.red1 },
     },
     {
-      key: 'p2',
-      kind: 'cert',
-      title: `Page 2 · Certificate — ${secondary}`,
+      key: 'p2', kind: 'cert', colour: 'red',
+      title: `Page 2 · Red certificate — ${c.red2}`,
       Component: TemplateShaOriginal,
-      data: { ...record, courseName: secondary },
+      data: { ...base, courseRed2: c.red2, courseName: c.red2 },
     },
     {
-      key: 'p3',
-      kind: 'card',
-      title: `Page 3 · BLS Provider card (blue) — ${COURSE_BLS}`,
+      key: 'p3', kind: 'card', colour: 'blue',
+      title: `Page 3 · Blue BLS card — ${c.blue}`,
       Component: TemplateShaCard,
-      data: { ...record, courseName: COURSE_BLS },
+      data: { ...base, courseBlue: c.blue, courseName: c.blue },
     },
     {
-      key: 'p4',
-      kind: 'card',
-      title: `Page 4 · Heartsaver First Aid card (yellow) — ${COURSE_HSFA}`,
+      key: 'p4', kind: 'card', colour: 'yellow',
+      title: `Page 4 · Yellow HSFA card — ${c.yellow}`,
       Component: TemplateShaCardHsfa,
-      data: { ...record, courseName: COURSE_HSFA },
+      data: { ...base, courseYellow: c.yellow, courseName: c.yellow },
     },
   ];
 }
 
-// The classic 4-page "ZAHEER"-style bundle PDF.
+// The 4-page "ZAHEER"-style bundle PDF.
 export async function exportZaheerBundlePdf(record) {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const qr = await makeVerifyQr(record.eCertificateID);
@@ -128,7 +92,7 @@ export async function exportZaheerBundlePdf(record) {
       host.style.cssText = 'position:fixed;left:-10000px;top:0;';
       document.body.appendChild(host);
       const root = createRoot(host);
-     const T = page.Component;
+      const T = page.Component;
       root.render(<T data={page.data} qr={qr} />);
       hosts.push(host);
       roots.push(root);

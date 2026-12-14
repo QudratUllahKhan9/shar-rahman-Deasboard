@@ -1,14 +1,14 @@
 import React from 'react';
-import bg from '../../assets/bg-card-hsfa.jpg';
+import bg from '../../assets/bg-card-hsfa-blank.jpg';
+import { fitSize } from './TemplateShaCard.jsx';
 
 // PIXEL-FAITHFUL replica of the official SHA Heartsaver First Aid card
-// (page 4 of SHA-TI.pdf). Same dynamic-field layout as the BLS card —
-// exact extracted coordinates: name y=338 (35pt), rows x=136/336 y=396
-// (20pt, 24pt step), QR at (800,394) 150x150 pts.
+// (page 4 of SHA-TI.pdf). Yellow artwork with the baked-in
+// "Hearts Savor First Aid" title erased — the course name now comes from the
+// form (courseYellow). Yellow design + yellow title are fixed; only the words
+// change.
 const fmtDate = (d) => {
   if (!d) return '';
-  // Date-only strings (YYYY-MM-DD) must NOT go through new Date() — the UTC
-  // parse shifted the day by one (Nov 04 -> Nov 03). Format them directly.
   if (/^\d{4}-\d{2}-\d{2}/.test(d)) {
     const [y, m, day] = String(d).slice(0, 10).split('-').map(Number);
     const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -30,10 +30,18 @@ export default function TemplateShaCardHsfa({ data, qr }) {
     ['eCertificateID:', data.eCertificateID],
     ['Training Center:', data.trainingCenter],
   ];
+  const title = String(data.courseName || 'Hearts Savor First Aid');
 
   return (
     <div className="cert-sha-card">
       <img className="sha-bg" src={bg} alt="" />
+
+      <div
+        className="sha-card-title"
+        style={{ fontSize: `${fitSize(title, 5.9).toFixed(2)}cqw`, color: '#f3e814' }}
+      >
+        {title}
+      </div>
 
       <div className="sha-card-name">{data.holderName}</div>
 
