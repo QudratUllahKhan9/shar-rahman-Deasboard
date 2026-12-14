@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { TEMPLATE_META } from '../components/LivePreview.jsx';
-import { exportZaheerBundlePdf, otherCourseOf, verifyUrl } from '../pdfExport.jsx';
+import { exportZaheerBundlePdf, verifyUrl, normalizeCourse } from '../pdfExport.jsx';
 
 export default function CertificateTable({ certs, onEdit, onDelete }) {
   const [busyId, setBusyId] = useState(null);
@@ -9,20 +8,9 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
   const downloadPdf = async (c) => {
     setBusyId(c._id);
     try {
-      // Use the record's design; if the backend dropped it, fall back to the
-      // design selected at generation time (cached locally by App.jsx).
-      let cached = {};
-      try { cached = JSON.parse(localStorage.getItem('certTemplates') || '{}'); } catch {}
-      const tpl = c.template || cached[c.eCertificateID] || 'sha_original';
-      // 4-page Zaheer-style bundle: this course cert + other course cert +
-      // BLS card + HSFA card. Registration ID / dates / name come from the
-      // record; layout, artwork and fonts are the fixed SHA-TI design.
-      await exportZaheerBundlePdf(c, [
-        [TEMPLATE_META.sha_original.component, { courseName: c.courseName }],
-        [TEMPLATE_META.sha_original.component, { courseName: otherCourseOf(c.courseName) }],
-        [TEMPLATE_META.sha_card.component, {}],
-        [TEMPLATE_META.sha_card_hsfa.component, {}],
-      ]);
+      // 4 pages: this course cert + other course cert + blue BLS card +
+      // yellow HSFA card. Registration ID / dates / name come from the record.
+      await exportZaheerBundlePdf({ ...c, courseName: normalizeCourse(c.courseName) });
     } finally {
       setBusyId(null);
     }
@@ -48,7 +36,7 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
         <table>
           <thead>
             <tr>
-              <th>Holder</th><th>Course</th><th>Center</th>
+              <th>Holder</th><th>Course</th><th>Center</th><th>Reg ID</th>
               <th>Valid From</th><th>Expiry</th><th>Status</th>
               <th>eCert ID</th><th>QR</th><th>PDF</th><th>Actions</th>
             </tr>
@@ -59,6 +47,7 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
                 <td>{c.holderName}</td>
                 <td>{c.courseName}</td>
                 <td>{c.trainingCenter}</td>
+                <td className="mono">{c.registrationId || '—'}</td>
                 <td>{fmt(c.validFrom)}</td>
                 <td>{fmt(c.expiryDate)}</td>
                 <td><span className={`pill ${c.status.toLowerCase()}`}>{c.status}</span></td>
@@ -73,7 +62,7 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
                     className="btn tiny link"
                     onClick={() => downloadPdf(c)}
                     disabled={busyId === c._id}
-                    title={`Download certificate_${c.eCertificateID}.pdf (saved design, Full HD)`}
+                    title={`Download certificate_${c.eCertificateID}_4page.pdf`}
                   >
                     {busyId === c._id ? '⏳ …' : '📄 PDF'}
                   </button>

@@ -3,6 +3,17 @@ import { createRoot } from 'react-dom/client';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { makeVerifyQr, verifyUrl } from './verifyUrl.js';
+import {
+  COURSE_BLS,
+  COURSE_HSFA,
+  normalizeCourse,
+  otherCourseOf,
+} from './courseMap.js';
+import TemplateShaOriginal from './components/templates/TemplateShaOriginal.jsx';
+import TemplateShaCard from './components/templates/TemplateShaCard.jsx';
+import TemplateShaCardHsfa from './components/templates/TemplateShaCardHsfa.jsx';
+
+export { otherCourseOf, normalizeCourse, COURSE_BLS, COURSE_HSFA };
 
 // Renders one already-mounted certificate node into a real .pdf file
 // at Full HD+ resolution (html2canvas scale 3 ≈ 2800-2940 px wide).
@@ -36,8 +47,7 @@ export async function exportNodeAsPdf(node, eCertificateID) {
 }
 
 // Builds (off-screen) the certificate for a stored record and downloads
-// its PDF — used by the 📄 PDF button in the table. The QR inside encodes
-// the dynamic verify URL built from the record's eCertificate ID.
+// its PDF — used by the 📄 PDF button in the table.
 export async function exportCertificatePdf(record, TemplateComponent) {
   const qr = await makeVerifyQr(record.eCertificateID);
 
@@ -57,35 +67,73 @@ export async function exportCertificatePdf(record, TemplateComponent) {
 
 export { verifyUrl };
 
-
 // ---------------------------------------------------------------------------
-// 4-page Zaheer-style bundle (exact structure of
-// "ZAHEER AHMED NAZIR AHMED-SHA-TI.pdf"):
-//   page 1 — A4 certificate, primary course   (landscape 3508x2480)
-//   page 2 — A4 certificate, secondary course (landscape 3508x2480)
-//   page 3 — BLS Provider card                (portrait  1064x1494)
-//   page 4 — Heartsaver First Aid card        (portrait  1064x1494)
-// Only the input fields (name, course, dates, registration ID,
-// eCertificateID, training center) vary — layout, artwork, fonts and
-// positions are the fixed SHA-TI design.
-// `templates` = [[Component, dataOverride], ...] in page order.
-export async function exportZaheerBundlePdf(record, templates) {
+// 4-page bundle — ONE definition shared by the live preview gallery and the
+// PDF export, so what you see on screen is exactly what lands in the file.
+//
+//   page 1  A4 certificate, selected course   (red, landscape)
+//   page 2  A4 certificate, opposite course   (red, landscape)
+//   page 3  BLS Provider card                 (blue,  portrait)
+//   page 4  Heartsaver First Aid card         (yellow, portrait)
+//
+// Everything that varies lives in the `data` object of each page:
+// holder name, course, dates, REGISTRATION ID, eCertificateID, training center.
+export function bundlePages(record = {}) {
+  const primary = normalizeCourse(record.courseName);
+  const secondary = otherCourseOf(primary);
+
+  return [
+    {
+      key: 'p1',
+      kind: 'cert',
+      title: `Page 1 · Certificate — ${primary}`,
+      Component: TemplateShaOriginal,
+      data: { ...record, courseName: primary },
+    },
+    {
+      key: 'p2',
+      kind: 'cert',
+      title: `Page 2 · Certificate — ${secondary}`,
+      Component: TemplateShaOriginal,
+      data: { ...record, courseName: secondary },
+    },
+    {
+      key: 'p3',
+      kind: 'card',
+      title: `Page 3 · BLS Provider card (blue) — ${COURSE_BLS}`,
+      Component: TemplateShaCard,
+      data: { ...record, courseName: COURSE_BLS },
+    },
+    {
+      key: 'p4',
+      kind: 'card',
+      title: `Page 4 · Heartsaver First Aid card (yellow) — ${COURSE_HSFA}`,
+      Component: TemplateShaCardHsfa,
+      data: { ...record, courseName: COURSE_HSFA },
+    },
+  ];
+}
+
+// The classic 4-page "ZAHEER"-style bundle PDF.
+export async function exportZaheerBundlePdf(record) {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const qr = await makeVerifyQr(record.eCertificateID);
+  const pages = bundlePages(record);
 
   const hosts = [];
   const roots = [];
   try {
-    for (const [T, override] of templates) {
+    for (const page of pages) {
       const host = document.createElement('div');
       host.style.cssText = 'position:fixed;left:-10000px;top:0;';
       document.body.appendChild(host);
       const root = createRoot(host);
-      root.render(<T data={{ ...record, ...override }} qr={qr} />);
+     const T = page.Component;
+      root.render(<T data={page.data} qr={qr} />);
       hosts.push(host);
       roots.push(root);
     }
-    await new Promise((res) => setTimeout(res, 400));
+    await new Promise((res) => setTimeout(res, 450));
 
     const canvases = [];
     for (const host of hosts) {
@@ -109,16 +157,16 @@ export async function exportZaheerBundlePdf(record, templates) {
       const node = hosts[i].firstElementChild;
       return [node.offsetWidth, node.offsetHeight];
     };
-    const put = (i) => {
-      const [w, h] = dim(i);
-      pdf.addImage(canvases[i].toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, w, h);
-    };
-
     const [w1, h1] = dim(0);
     const pdf = new jsPDF({
       orientation: w1 >= h1 ? 'landscape' : 'portrait',
       unit: 'px', format: [w1, h1], compress: true,
     });
+    const put = (i) => {
+      const [w, h] = dim(i);
+      pdf.addImage(canvases[i].toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, w, h);
+    };
+
     put(0);
     for (let i = 1; i < hosts.length; i++) {
       const [w, h] = dim(i);
@@ -133,9 +181,3 @@ export async function exportZaheerBundlePdf(record, templates) {
     hosts.forEach((h) => h.remove());
   }
 }
-
-// Secondary course for page 2 of the bundle — the "other" SHA course.
-export const otherCourseOf = (courseName) =>
-  /hsfa|heartsaver|first aid/i.test(courseName || '')
-    ? 'SHA BLS PROVIDER'
-    : 'SHA HSFA CPR AED COURSE';

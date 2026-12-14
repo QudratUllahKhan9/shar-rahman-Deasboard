@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import api from './api.js';
 import CertificateForm from './components/CertificateForm.jsx';
 import LivePreview from './components/LivePreview.jsx';
 import CertificateTable from './components/CertificateTable.jsx';
 import { emptyForm } from './emptyForm.js';
-
-const API = import.meta.env.VITE_API_URL || 'https://shacpr-rahman-backend.vercel.app/';
+import { getRegId, setRegId, hydrateRegIds } from './regStore.js';
+import { normalizeCourse } from './courseMap.js';
 
 export default function App() {
   const [form, setForm] = useState(emptyForm);
@@ -13,11 +13,12 @@ export default function App() {
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [regSaved, setRegSaved] = useState('');
 
   const loadCerts = async () => {
     try {
       const { data } = await api.get('/api/certificates');
-      setCerts(data);
+      setCerts(hydrateRegIds(data));
     } catch (e) {
       setMsg('⚠ Backend not reachable — is the server running on port 5000?');
     }
@@ -25,7 +26,30 @@ export default function App() {
 
   useEffect(() => { loadCerts(); }, []);
 
-  const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  // Every field change is applied to the live preview instantly. Registration
+  // ID additionally goes straight into the local store, so a reload (or a
+  // backend that ignores the field) never loses it.
+  const setField = (k, v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (k === 'registrationId') {
+      setRegId(form.eCertificateID, v);
+      setRegSaved('');
+    }
+    if (k === 'eCertificateID') {
+      const saved = getRegId(v);
+      if (saved) setForm((f) => ({ ...f, registrationId: saved }));
+    }
+  };
+
+  // Explicit "save" button in the form.
+  const saveRegId = () => {
+    if (!form.eCertificateID.trim()) {
+      setMsg('⚠ eCertificateID pehle daalein — Registration ID usi record ke saath save hoti hai.');
+      return;
+    }
+    setRegId(form.eCertificateID, form.registrationId);
+    setRegSaved(`✅ Registration ID "${form.registrationId}" saved for ${form.eCertificateID.trim()}`);
+  };
 
   const handleGenerate = async () => {
     if (!form.eCertificateID.trim()) {
@@ -34,25 +58,25 @@ export default function App() {
     }
     setBusy(true);
     setMsg('');
+    const payload = { ...form, courseName: normalizeCourse(form.courseName) };
     try {
-      // Remember the selected design locally: the backend currently drops the
-      // `template` field, so this cache keeps preview/PDF/Edit consistent.
+      // Remember design + Registration ID locally: the backend may drop them,
+      // but preview, PDF and Edit must stay consistent.
       try {
-        const cache = JSON.parse(localStorage.getItem('certTemplates') || '{}');
-        cache[form.eCertificateID.trim()] = form.template;
-        localStorage.setItem('certTemplates', JSON.stringify(cache));
+        const tmpl = JSON.parse(localStorage.getItem('certTemplates') || '{}');
+        tmpl[form.eCertificateID.trim()] = form.template;
+        localStorage.setItem('certTemplates', JSON.stringify(tmpl));
       } catch {}
+      setRegId(form.eCertificateID, form.registrationId);
 
       if (editingId) {
-        await api.put(`/api/certificates/${editingId}`, form);
+        await api.put(`/api/certificates/${editingId}`, payload);
         setMsg('✅ Record updated.');
         setEditingId(null);
       } else {
-        await api.post('/api/certificates', form);
+        await api.post('/api/certificates', payload);
         setMsg('✅ Generated! QR + PDF stored on Cloudinary, record saved in MongoDB.');
       }
-      // Keep the selected design after reset so the preview does NOT
-      // jump back to the first design ("SHA Original Certificate").
       setForm({ ...emptyForm, template: form.template, eCertificateID: '' });
       loadCerts();
     } catch (e) {
@@ -68,13 +92,11 @@ export default function App() {
       holderName: c.holderName,
       courseName: c.courseName,
       trainingCenter: c.trainingCenter,
-      registrationId: c.registrationId || '',
+      registrationId: c.registrationId || getRegId(c.eCertificateID) || '',
       validFrom: String(c.validFrom).slice(0, 10),
       expiryDate: String(c.expiryDate).slice(0, 10),
       status: c.status,
       eCertificateID: c.eCertificateID,
-      // backend does not persist `template` yet — fall back to the
-      // design that was selected when this record was generated
       template: c.template || (() => {
         try {
           return JSON.parse(localStorage.getItem('certTemplates') || '{}')[c.eCertificateID] || 'sha_original';
@@ -103,6 +125,7 @@ export default function App() {
       </header>
 
       {msg && <div className="alert">{msg}</div>}
+      {regSaved && <div className="alert ok">{regSaved}</div>}
 
       <div className="workspace">
         <div className="col-form">
@@ -110,6 +133,7 @@ export default function App() {
             form={form}
             setField={setField}
             onGenerate={handleGenerate}
+            onSaveReg={saveRegId}
             busy={busy}
             editing={!!editingId}
             onCancelEdit={() => { setEditingId(null); setForm({ ...emptyForm, eCertificateID: '' }); }}

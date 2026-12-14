@@ -4,6 +4,7 @@ import TemplateShaOriginal from './templates/TemplateShaOriginal.jsx';
 import TemplateShaCard from './templates/TemplateShaCard.jsx';
 import TemplateShaCardHsfa from './templates/TemplateShaCardHsfa.jsx';
 import { verifyUrl, makeVerifyQr } from '../verifyUrl.js';
+import { bundlePages } from '../pdfExport.jsx';
 
 export const TEMPLATE_OPTIONS = [
   { value: 'sha_original',  label: '1 — SHA Original Certificate (full page)' },
@@ -17,7 +18,24 @@ export const TEMPLATE_META = {
   sha_card_hsfa: { component: TemplateShaCardHsfa,  label: 'SHA Heartsaver First Aid Card' },
 };
 
-// Shared QR builder moved to src/verifyUrl.js (single source of truth).
+// One small page of the 4-page bundle gallery.
+function Thumb({ page, qr }) {
+  const isCert = page.kind === 'cert';
+  const w = isCert ? 900 : 532;
+  const h = isCert ? 900 * (2480 / 3508) : 532 * (1494 / 1064);
+  const s = isCert ? 0.32 : 0.27;
+  const T = page.Component;
+  return (
+    <figure className="bundle-item">
+      <div className="bundle-frame" style={{ width: w * s, height: h * s }}>
+        <div className="bundle-inner" style={{ width: w, transform: `scale(${s})` }}>
+          <T data={page.data} qr={qr} />
+        </div>
+      </div>
+      <figcaption>{page.title}</figcaption>
+    </figure>
+  );
+}
 
 export default function LivePreview({ form }) {
   const [qr, setQr] = useState('');
@@ -30,8 +48,9 @@ export default function LivePreview({ form }) {
 
   const meta = TEMPLATE_META[form.template] || TEMPLATE_META.sha_original;
   const T = meta.component;
+  const pages = bundlePages(form);
 
-  // Full-HD+ export: capture the preview node at scale 3 (≈2800-2940 px wide).
+  // Full-HD+ export of the single design shown above.
   const downloadPdf = async () => {
     const node = stageRef.current?.firstElementChild;
     if (!node || busy) return;
@@ -44,25 +63,19 @@ export default function LivePreview({ form }) {
     }
   };
 
-  // 4-page bundle: cert (this course) + cert (other course) + both cards —
-  // same page order and layout as the original Zaheer SHA-TI.pdf.
+  // 4-page bundle: cert (this course) + cert (other course) + blue BLS card
+  // + yellow HSFA card — exactly the four pages previewed below.
   const downloadBundle = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const { exportZaheerBundlePdf, otherCourseOf } = await import('../pdfExport.jsx');
-      await exportZaheerBundlePdf(form, [
-        [TemplateShaOriginal, { courseName: form.courseName }],
-        [TemplateShaOriginal, { courseName: otherCourseOf(form.courseName) }],
-        [TemplateShaCard, {}],
-        [TemplateShaCardHsfa, {}],
-      ]);
+      const { exportZaheerBundlePdf } = await import('../pdfExport.jsx');
+      await exportZaheerBundlePdf(form);
     } finally {
       setBusy(false);
     }
   };
 
-  // Separate high-res QR PNG download (1024px).
   const downloadQr = async () => {
     const url = verifyUrl(form.eCertificateID);
     const canvas = await QRCode.toCanvas(url, { width: 1024, margin: 2, errorCorrectionLevel: 'M' });
@@ -92,11 +105,23 @@ export default function LivePreview({ form }) {
           {busy ? '⏳ …' : '⬇ PDF (Full HD)'}
         </button>
         <button className="btn primary" onClick={downloadBundle} disabled={busy}>
-          {busy ? '⏳ …' : '⬇ PDF (4-page Zaheer bundle)'}
+          {busy ? '⏳ …' : '⬇ PDF (4-page bundle)'}
         </button>
         <button className="btn ghost" onClick={downloadQr}>
           ⬇ QR (PNG 1024px)
         </button>
+      </div>
+
+      <h3 className="bundle-title">🧾 4-page bundle — exactly what the PDF will contain</h3>
+      <p className="hint">
+        Page 1 = jo course aapne chuna hai · Page 2 = doosra course ·
+        Page 3 = blue BLS Provider card · Page 4 = yellow Heartsaver First Aid card.
+        Registration ID chaaron pages par same record se aati hai.
+      </p>
+      <div className="bundle-strip">
+        {pages.map((p) => (
+          <Thumb key={p.key} page={p} qr={qr} />
+        ))}
       </div>
     </div>
   );

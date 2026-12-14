@@ -1,12 +1,15 @@
 import React from 'react';
+import { COURSE_BLS, COURSE_HSFA } from '../courseMap.js';
 
 const TEMPLATE_LABELS = [
-  { value: 'sha_original',  label: '1 — SHA Original Certificate (full page)' },
-  { value: 'sha_card',      label: '2 — SHA BLS Provider Card' },
+  { value: 'sha_original',  label: '1 — SHA Original Certificate (red, full page)' },
+  { value: 'sha_card',      label: '2 — SHA BLS Provider Card (blue)' },
   { value: 'sha_card_hsfa', label: '3 — SHA Heartsaver First Aid Card (yellow)' },
 ];
 
-export default function CertificateForm({ form, setField, onGenerate, busy, editing, onCancelEdit }) {
+export default function CertificateForm({
+  form, setField, onGenerate, onSaveReg, busy, editing, onCancelEdit,
+}) {
   return (
     <div className="card">
       <h2>📝 Certificate Details</h2>
@@ -26,6 +29,14 @@ export default function CertificateForm({ form, setField, onGenerate, busy, edit
         onChange={(e) => setField('courseName', e.target.value)}
         placeholder="SHA BLS PROVIDER"
       />
+      <div className="quick-pick">
+        <button type="button" className="btn tiny" onClick={() => setField('courseName', COURSE_BLS)}>
+          🔵 {COURSE_BLS}
+        </button>
+        <button type="button" className="btn tiny" onClick={() => setField('courseName', COURSE_HSFA)}>
+          🟡 {COURSE_HSFA}
+        </button>
+      </div>
 
       <label htmlFor="f-tc">Training center</label>
       <input
@@ -34,13 +45,21 @@ export default function CertificateForm({ form, setField, onGenerate, busy, edit
         onChange={(e) => setField('trainingCenter', e.target.value)}
       />
 
-      <label htmlFor="f-reg">Registration ID (card templates)</label>
+      <label htmlFor="f-reg">Registration ID</label>
       <input
         id="f-reg"
         value={form.registrationId || ''}
         onChange={(e) => setField('registrationId', e.target.value)}
         placeholder="439462"
       />
+      <div className="quick-pick">
+        <button type="button" className="btn tiny" onClick={onSaveReg} disabled={!form.registrationId}>
+          💾 Save Registration ID
+        </button>
+        <span className="hint small">
+          Blue BLS card + yellow HSFA card dono par ye ID print hoti hai.
+        </span>
+      </div>
 
       <div className="row">
         <div>
@@ -68,10 +87,10 @@ export default function CertificateForm({ form, setField, onGenerate, busy, edit
         id="f-ecert"
         value={form.eCertificateID}
         onChange={(e) => setField('eCertificateID', e.target.value)}
-        placeholder="751957122642"
+        placeholder="112290"
       />
 
-      <label htmlFor="f-template">Certificate design</label>
+      <label htmlFor="f-template">Certificate design (single-page preview)</label>
       <select
         id="f-template"
         value={form.template}
