@@ -5,7 +5,7 @@ import TemplateShaCard from './templates/TemplateShaCard.jsx';
 import TemplateShaCardHsfa from './templates/TemplateShaCardHsfa.jsx';
 import { verifyUrl, makeVerifyQr } from '../verifyUrl.js';
 import { bundlePages } from '../pdfExport.jsx';
-import { resolvePageCourses } from '../coursePages.js';
+import { resolvePageCourses, resolveIds, idForPage } from '../coursePages.js';
 
 export const TEMPLATE_META = {
   sha_original:  { component: TemplateShaOriginal,  label: 'SHA Original Certificate', qrPage: 'red1' },
@@ -13,7 +13,6 @@ export const TEMPLATE_META = {
   sha_card_hsfa: { component: TemplateShaCardHsfa,  label: 'SHA Heartsaver First Aid Card', qrPage: 'yellow' },
 };
 
-// One small page of the 4-page bundle gallery — each with its OWN QR.
 function Thumb({ page, qr }) {
   const isCert = page.kind === 'cert';
   const w = isCert ? 900 : 532;
@@ -30,7 +29,7 @@ function Thumb({ page, qr }) {
       <figcaption>
         {page.title}
         <br />
-        <small className="qr-note">QR → {verifyUrl(page.data.eCertificateID, page.qrPage)}</small>
+        <small className="qr-note">QR → {verifyUrl(page.id, page.qrPage)}</small>
       </figcaption>
     </figure>
   );
@@ -42,29 +41,30 @@ export default function LivePreview({ form }) {
   const stageRef = useRef(null);
 
   const courses = resolvePageCourses(form);
+  const ids = resolveIds(form);
   const meta = TEMPLATE_META[form.template] || TEMPLATE_META.sha_original;
   const T = meta.component;
 
-  // one QR per page (different `page` key -> different course on verify page)
+  // one QR per page, built on that page's OWN eCertificate ID
   useEffect(() => {
     let alive = true;
     (async () => {
       const next = {};
       for (const key of ['red1', 'red2', 'blue', 'yellow']) {
-        next[key] = await makeVerifyQr(form.eCertificateID, key);
+        next[key] = await makeVerifyQr(idForPage(form, key), key);
       }
       if (alive) setQrs(next);
     })();
     return () => { alive = false; };
-  }, [form.eCertificateID]);
+  }, [form.eCertificateID, form.eCertificateIDBls, form.eCertificateIDHsfa]);
 
-  // the single big preview shows the selected design carrying ITS OWN course
+  const singleId = idForPage(form, meta.qrPage);
   const singleData =
     form.template === 'sha_card'
-      ? { ...form, courseName: courses.blue }
+      ? { ...form, courseName: courses.blue, eCertificateID: ids.bls }
       : form.template === 'sha_card_hsfa'
-        ? { ...form, courseName: courses.yellow }
-        : { ...form, courseName: courses.red1 };
+        ? { ...form, courseName: courses.yellow, eCertificateID: ids.hsfa }
+        : { ...form, courseName: courses.red1, eCertificateID: ids.bls };
 
   const pages = bundlePages(form);
 
@@ -74,7 +74,7 @@ export default function LivePreview({ form }) {
     setBusy(true);
     try {
       const { exportNodeAsPdf } = await import('../pdfExport.jsx');
-      await exportNodeAsPdf(node, form.eCertificateID);
+      await exportNodeAsPdf(node, singleId);
     } finally {
       setBusy(false);
     }
@@ -92,13 +92,12 @@ export default function LivePreview({ form }) {
   };
 
   const downloadQr = async () => {
-    const canvas = await QRCode.toCanvas(verifyUrl(form.eCertificateID, meta.qrPage), {
+    const canvas = await QRCode.toCanvas(verifyUrl(singleId, meta.qrPage), {
       width: 1024, margin: 2, errorCorrectionLevel: 'M',
     });
     const a = document.createElement('a');
-    const id = (form.eCertificateID || 'preview').trim();
     a.href = canvas.toDataURL('image/png');
-    a.download = `qrcode_${id}_${meta.qrPage}.png`;
+    a.download = `qrcode_${(singleId || 'preview').trim()}.png`;
     a.click();
   };
 
@@ -106,8 +105,8 @@ export default function LivePreview({ form }) {
     <div className="card preview-card">
       <h2>👁 Live Preview — {meta.label}</h2>
       <p className="hint">
-        Har page ka apna QR hai — scan karne par wahi page ka course dikhta hai
-        (blue card → blue ka course, yellow card → yellow ka course).
+        Do certificate ID: <b>{ids.hsfa || '—HSFA'}</b> (HSFA pages) aur{' '}
+        <b>{ids.bls || '—BLS'}</b> (BLS pages). Data same, course alag.
       </p>
       <div
         className="preview-stage"

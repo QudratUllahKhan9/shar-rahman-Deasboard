@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { exportZaheerBundlePdf, verifyUrl } from '../pdfExport.jsx';
-import { resolvePageCourses } from '../coursePages.js';
+import { resolvePageCourses, resolveIds } from '../coursePages.js';
 
 export default function CertificateTable({ certs, onEdit, onDelete }) {
   const [busyId, setBusyId] = useState(null);
@@ -15,16 +15,25 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
     }
   };
 
-  const downloadQr = async (c) => {
+  const downloadQr = async (id) => {
     const QRCode = (await import('qrcode')).default;
-    const canvas = await QRCode.toCanvas(verifyUrl(c.eCertificateID), {
+    const canvas = await QRCode.toCanvas(verifyUrl(id), {
       width: 1024, margin: 2, errorCorrectionLevel: 'M',
     });
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
-    a.download = `qrcode_${c.eCertificateID}.png`;
+    a.download = `qrcode_${id}.png`;
     a.click();
   };
+
+  const IdCell = ({ id }) => (
+    id ? (
+      <td className="mono">
+        <a href={verifyUrl(id)} target="_blank" rel="noreferrer">{id}</a>{' '}
+        <button className="btn tiny link" onClick={() => downloadQr(id)}>⬇</button>
+      </td>
+    ) : <td className="mono">—</td>
+  );
 
   return (
     <div className="card table-card">
@@ -37,13 +46,15 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
             <tr>
               <th>Holder</th><th>Page 1 (red)</th><th>Page 2 (red)</th>
               <th>Page 3 (blue)</th><th>Page 4 (yellow)</th><th>Reg ID</th>
+              <th>ID · HSFA</th><th>ID · BLS</th>
               <th>Valid From</th><th>Expiry</th><th>Status</th>
-              <th>eCert ID</th><th>QR</th><th>PDF</th><th>Actions</th>
+              <th>PDF</th><th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {certs.map((c) => {
               const cr = resolvePageCourses(c);
+              const ids = resolveIds(c);
               return (
                 <tr key={c._id}>
                   <td>{c.holderName}</td>
@@ -52,14 +63,11 @@ export default function CertificateTable({ certs, onEdit, onDelete }) {
                   <td>{cr.blue}</td>
                   <td>{cr.yellow}</td>
                   <td className="mono">{c.registrationId || '—'}</td>
+                  <IdCell id={ids.hsfa} />
+                  <IdCell id={ids.bls} />
                   <td>{fmt(c.validFrom)}</td>
                   <td>{fmt(c.expiryDate)}</td>
-                  <td><span className={`pill ${c.status.toLowerCase()}`}>{c.status}</span></td>
-                  <td className="mono">{c.eCertificateID}</td>
-                  <td>
-                    <a href={verifyUrl(c.eCertificateID)} target="_blank" rel="noreferrer">🔗</a>{' '}
-                    <button className="btn tiny link" onClick={() => downloadQr(c)}>⬇</button>
-                  </td>
+                  <td><span className={`pill ${String(c.status).toLowerCase()}`}>{c.status}</span></td>
                   <td>
                     <button
                       className="btn tiny link"

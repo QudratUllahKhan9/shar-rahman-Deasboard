@@ -1,24 +1,24 @@
 import QRCode from 'qrcode';
+import { idForPage, PAGE_ID_KIND } from './coursePages.js';
 
-// Single source of truth for the dynamic verification URL.
+// Dynamic verification URL. The QR carries the ID of THE CERTIFICATE it is
+// printed on, plus which document of that certificate it is:
 //
-// The QR always encodes THIS record's eCertificateID, plus WHICH document it is
-// (`page`). One record prints four different documents — red cert 1, red cert 2,
-// blue BLS card, yellow HSFA card — and each has its own course name, so the
-// QR has to say which one was scanned. Without `page` the verify page falls
-// back to the record's own `courseName`.
+//   ?id=123-BLS&c=1    page 1 red certificate (SHA BLS PROVIDER)
+//   ?id=123-HSFA&c=2   page 2 red certificate (SHA HSFA CPR AED COURSE)
+//   ?id=123-BLS&c=3    page 3 blue BLS Provider card
+//   ?id=123-HSFA&c=4   page 4 yellow Heartsaver First Aid card
 //
-//   ?id=112290&page=red1     -> page 1 red certificate
-//   ?id=112290&page=red2     -> page 2 red certificate
-//   ?id=112290&page=blue     -> blue BLS Provider card
-//   ?id=112290&page=yellow   -> yellow HSFA card
+// `?id=123` (base, no suffix) lists BOTH certificates with the same data.
 export const VERIFY_BASE = 'https://shacpr-org-se.vercel.app/Certificates/VerifyECertifictae';
 
 export const PAGE_KEYS = ['red1', 'red2', 'blue', 'yellow'];
+export const PAGE_NUM = { red1: '1', red2: '2', blue: '3', yellow: '4' };
 
 export function verifyUrl(eCertificateID, page = '') {
-  const id = encodeURIComponent((eCertificateID || '').trim());
-  const p = PAGE_KEYS.includes(page) ? `&page=${page}` : '';
+  const id = encodeURIComponent(String(eCertificateID || '').trim());
+  const n = PAGE_NUM[page];
+  const p = n ? `&c=${n}&page=${page}` : '';
   return `${VERIFY_BASE}?id=${id}${p}`;
 }
 
@@ -31,9 +31,13 @@ export function makeVerifyQr(eCertificateID, page = '') {
   });
 }
 
-// All four codes for one record, keyed by page.
-export async function makePageQrs(eCertificateID) {
+// All four codes of one person, each on its own certificate ID.
+export async function makeRecordQrs(record = {}) {
   const out = {};
-  for (const key of PAGE_KEYS) out[key] = await makeVerifyQr(eCertificateID, key);
+  for (const key of PAGE_KEYS) {
+    out[key] = await makeVerifyQr(idForPage(record, key), key);
+  }
   return out;
 }
+
+export { idForPage, PAGE_ID_KIND };

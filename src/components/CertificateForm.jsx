@@ -1,5 +1,5 @@
 import React from 'react';
-import { PAGE_COURSES } from '../coursePages.js';
+import { PAGE_COURSES, ID_LABEL } from '../coursePages.js';
 
 const DESIGNS = [
   { value: 'sha_original',  label: '1 — SHA Original Certificate (red, full page)' },
@@ -7,8 +7,6 @@ const DESIGNS = [
   { value: 'sha_card_hsfa', label: '3 — SHA Heartsaver First Aid Card (yellow)' },
 ];
 
-// Course per page — each row is its own input. Editing one row changes only
-// that page's title; the page design (colour/artwork) never moves.
 function CourseRow({ item, form, setField }) {
   return (
     <div className="course-row">
@@ -18,6 +16,7 @@ function CourseRow({ item, form, setField }) {
       <div className="course-row-body">
         <label htmlFor={`f-${item.field}`}>
           {item.design}
+          <span className="id-tag">{ID_LABEL[item.idKind]} ID</span>
         </label>
         <input
           id={`f-${item.field}`}
@@ -87,13 +86,42 @@ export default function CertificateForm({
         </div>
       </div>
 
-      <label htmlFor="f-ecert">eCertificate ID (required)</label>
+      <label htmlFor="f-ecert">Base eCertificate ID</label>
       <input
         id="f-ecert"
         value={form.eCertificateID}
         onChange={(e) => setField('eCertificateID', e.target.value)}
-        placeholder="112290"
+        placeholder="123"
       />
+      <p className="hint small">
+        Base likho (jaise <b>123</b>) — neeche dono ID khud ban jaati hain:
+        <b> 123-HSFA</b> aur <b>123-BLS</b>.
+      </p>
+
+      <div className="id-pair">
+        <div>
+          <label htmlFor="f-ecert-hsfa">eCertificate ID — SHA HSFA CPR AED COURSE (required)</label>
+          <input
+            id="f-ecert-hsfa"
+            value={form.eCertificateIDHsfa || ''}
+            onChange={(e) => setField('eCertificateIDHsfa', e.target.value)}
+            placeholder="123-HSFA"
+          />
+        </div>
+        <div>
+          <label htmlFor="f-ecert-bls">eCertificate ID — SHA BLS Provider (required)</label>
+          <input
+            id="f-ecert-bls"
+            value={form.eCertificateIDBls || ''}
+            onChange={(e) => setField('eCertificateIDBls', e.target.value)}
+            placeholder="123-BLS"
+          />
+        </div>
+      </div>
+      <p className="hint small">
+        Dono ID alag aur unique honi chahiye. HSFA ID → page 2 red + page 4 yellow ·
+        BLS ID → page 1 red + page 3 blue. Data dono par same rehta hai.
+      </p>
 
       <h3 className="section-title">🎨 Course name — har page ka apna</h3>
       <p className="hint small">

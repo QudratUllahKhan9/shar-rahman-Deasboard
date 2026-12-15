@@ -11,6 +11,9 @@ export const emptyForm = {
   validFrom: '2026-11-04',
   expiryDate: '2028-11-04',
   status: 'Active',
-  eCertificateID: '',
+  // BASE id — se dono certificate ID banti hain (…-HSFA aur …-BLS)
+  eCertificateID: '112290',
+  eCertificateIDHsfa: '112290-HSFA',
+  eCertificateIDBls: '112290-BLS',
   template: 'sha_original',
 };

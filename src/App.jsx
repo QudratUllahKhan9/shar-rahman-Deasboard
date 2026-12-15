@@ -6,15 +6,9 @@ import CertificateTable from './components/CertificateTable.jsx';
 import { emptyForm } from './emptyForm.js';
 import { getRegId, setRegId, hydrateRegIds } from './regStore.js';
 import { getPageCourses, setPageCourses, hydratePageCourses } from './courseStore.js';
-import { PAGE_COURSES, PAGE_COURSE_DEFAULTS } from './coursePages.js';
+import { PAGE_COURSES, deriveIds, cleanBase, resolveIds } from './coursePages.js';
 
 const PAGE_FIELDS = PAGE_COURSES.map((p) => p.field);
-const coursesOf = (src) => ({
-  red1: src.courseRed1 || '',
-  red2: src.courseRed2 || '',
-  blue: src.courseBlue || '',
-  yellow: src.courseYellow || '',
-});
 
 export default function App() {
   const [form, setForm] = useState(emptyForm);
@@ -29,152 +23,151 @@ export default function App() {
       const { data } = await api.get('/api/certificates');
       setCerts(hydratePageCourses(hydrateRegIds(data)));
     } catch {
-      setMsg('⚠ Backend not reachable — is the server running on port 5000?');
+      setMsg('⚠ Backend not reachable — API URL check karein (VITE_API_URL).');
     }
   };
 
   useEffect(() => { loadCerts(); }, []);
 
   const setField = (k, v) => {
-    setForm((f) => ({ ...f, [k]: v }));
+    setForm((f) => {
+      const next = { ...f, [k]: v };
+      // base ID likho -> dono certificate ID khud ban jati hain
+      if (k === 'eCertificateID') {
+        const d = deriveIds(v);
+        next.eCertificateIDHsfa = d.hsfa;
+        next.eCertificateIDBls = d.bls;
+      }
+      return next;
+    });
     if (PAGE_FIELDS.includes(k)) setNotice('');
     if (k === 'registrationId') {
-      setRegId(form.eCertificateID, v);
+      setRegId(cleanBase(form.eCertificateID), v);
       setNotice('');
     }
-    // picking an eCertificateID that already has saved values restores them
-    if (k === 'eCertificateID') {
-      const saved = getPageCourses(v) || {};
-      const reg = getRegId(v);
-      setForm((f) => ({
-        ...f,
-        eCertificateID: v,
-        registrationId: reg || f.registrationId,
-        courseRed1: saved.red1 || f.courseRed1,
-        courseRed2: saved.red2 || f.courseRed2,
-        courseBlue: saved.blue || f.courseBlue,
-        courseYellow: saved.yellow || f.courseYellow,
-      }));
-    }
   };
 
-  const saveRegId = () => {
-    if (!form.eCertificateID.trim()) {
-      setMsg('⚠ eCertificateID pehle daalein — Registration ID usi record ke saath save hoti hai.');
-      return;
-    }
-    setRegId(form.eCertificateID, form.registrationId);
-    setNotice(`✅ Registration ID "${form.registrationId}" saved for ${form.eCertificateID.trim()}`);
-  };
-
-  const saveCourses = () => {
-    if (!form.eCertificateID.trim()) {
-      setMsg('⚠ eCertificateID pehle daalein — course names usi record ke saath save hote hain.');
-      return;
-    }
-    setPageCourses(form.eCertificateID, coursesOf(form));
-    setNotice(`✅ Course names saved for ${form.eCertificateID.trim()}`);
+  const payloadOf = (f) => {
+    const ids = resolveIds(f);
+    return {
+      holderName: f.holderName,
+      courseName: f.courseRed1 || 'SHA BLS PROVIDER',
+      trainingCenter: f.trainingCenter,
+      registrationId: f.registrationId || '',
+      courseRed1: f.courseRed1 || '',
+      courseRed2: f.courseRed2 || '',
+      courseBlue: f.courseBlue || '',
+      courseYellow: f.courseYellow || '',
+      validFrom: f.validFrom,
+      expiryDate: f.expiryDate,
+      status: f.status || 'Active',
+      template: f.template || 'sha_original',
+      eCertificateID: cleanBase(f.eCertificateID),
+      eCertificateIDHsfa: ids.hsfa,
+      eCertificateIDBls: ids.bls,
+    };
   };
 
   const handleGenerate = async () => {
-    if (!form.eCertificateID.trim()) {
-      setMsg('⚠ eCertificateID is required.');
-      return;
+    const ids = resolveIds(form);
+    if (!cleanBase(form.eCertificateID)) return setMsg('⚠ Base eCertificate ID required.');
+    if (!ids.hsfa || !ids.bls) return setMsg('⚠ Dono eCertificate ID (HSFA + BLS) required hain.');
+    if (ids.hsfa.toLowerCase() === ids.bls.toLowerCase()) {
+      return setMsg('⚠ HSFA aur BLS ID alag alag hone chahiye.');
     }
-    setBusy(true);
-    setMsg('');
-    const payload = { ...form };
+    setBusy(true); setMsg(''); setNotice('');
+    const body = payloadOf(form);
     try {
-      try {
-        const tmpl = JSON.parse(localStorage.getItem('certTemplates') || '{}');
-        tmpl[form.eCertificateID.trim()] = form.template;
-        localStorage.setItem('certTemplates', JSON.stringify(tmpl));
-      } catch {}
-      setRegId(form.eCertificateID, form.registrationId);
-      setPageCourses(form.eCertificateID, coursesOf(form));
-
-      if (editingId) {
-        await api.put(`/api/certificates/${editingId}`, payload);
-        setMsg('✅ Record updated.');
-        setEditingId(null);
-      } else {
-        await api.post('/api/certificates', payload);
-        setMsg('✅ Generated! QR + PDF stored on Cloudinary, record saved in MongoDB.');
-      }
-      setForm({ ...emptyForm, template: form.template, eCertificateID: '' });
-      loadCerts();
+      if (editingId) await api.put(`/api/certificates/${editingId}`, body);
+      else await api.post('/api/certificates', body);
+      setPageCourses(body.eCertificateID, {
+        red1: body.courseRed1, red2: body.courseRed2,
+        blue: body.courseBlue, yellow: body.courseYellow,
+      });
+      setRegId(body.eCertificateID, body.registrationId);
+      setNotice(`✅ Saved — ${ids.hsfa} aur ${ids.bls} (data same, course alag).`);
+      setEditingId(null);
+      await loadCerts();
     } catch (e) {
-      setMsg('❌ ' + (e.response?.data?.error || e.message));
+      setMsg('⚠ ' + (e?.response?.data?.error || e?.message || 'Save failed'));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleEdit = (c) => {
+  const startEdit = (c) => {
+    const ids = resolveIds(c);
     setEditingId(c._id);
-    const saved = getPageCourses(c.eCertificateID) || {};
     setForm({
-      holderName: c.holderName,
-      courseName: c.courseName,
-      courseRed1: c.courseRed1 || saved.red1 || PAGE_COURSE_DEFAULTS.red1,
-      courseRed2: c.courseRed2 || saved.red2 || PAGE_COURSE_DEFAULTS.red2,
-      courseBlue: c.courseBlue || saved.blue || PAGE_COURSE_DEFAULTS.blue,
-      courseYellow: c.courseYellow || saved.yellow || PAGE_COURSE_DEFAULTS.yellow,
-      trainingCenter: c.trainingCenter,
-      registrationId: c.registrationId || getRegId(c.eCertificateID) || '',
-      validFrom: String(c.validFrom).slice(0, 10),
-      expiryDate: String(c.expiryDate).slice(0, 10),
-      status: c.status,
-      eCertificateID: c.eCertificateID,
-      template: c.template || (() => {
-        try {
-          return JSON.parse(localStorage.getItem('certTemplates') || '{}')[c.eCertificateID] || 'sha_original';
-        } catch { return 'sha_original'; }
-      })(),
+      holderName: c.holderName || '',
+      courseName: c.courseName || '',
+      courseRed1: c.courseRed1 || '',
+      courseRed2: c.courseRed2 || '',
+      courseBlue: c.courseBlue || '',
+      courseYellow: c.courseYellow || '',
+      trainingCenter: c.trainingCenter || '',
+      registrationId: c.registrationId || '',
+      validFrom: String(c.validFrom || '').slice(0, 10),
+      expiryDate: String(c.expiryDate || '').slice(0, 10),
+      status: c.status || 'Active',
+      eCertificateID: cleanBase(c.eCertificateID),
+      eCertificateIDHsfa: ids.hsfa,
+      eCertificateIDBls: ids.bls,
+      template: c.template || 'sha_original',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this certificate record?')) return;
-    await api.delete(`/api/certificates/${id}`);
-    loadCerts();
+  const cancelEdit = () => { setEditingId(null); setForm(emptyForm); };
+
+  const remove = async (id) => {
+    if (!window.confirm('Delete this record?')) return;
+    try {
+      await api.delete(`/api/certificates/${id}`);
+      await loadCerts();
+    } catch {
+      setMsg('⚠ Delete failed');
+    }
+  };
+
+  const saveReg = () => {
+    setRegId(cleanBase(form.eCertificateID), form.registrationId);
+    setNotice('✅ Registration ID saved.');
+  };
+
+  const saveCourses = () => {
+    setPageCourses(cleanBase(form.eCertificateID), {
+      red1: form.courseRed1, red2: form.courseRed2,
+      blue: form.courseBlue, yellow: form.courseYellow,
+    });
+    setNotice('✅ Course names saved.');
   };
 
   return (
-    <div className="app">
+    <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">🎓</span>
-          <div>
-            <h1>Certificate Management Dashboard</h1>
-            <p>Training Center certificate issuing &amp; verification system</p>
-          </div>
-        </div>
+        <h1>🎓 Certificate Management Dashboard</h1>
+        <p className="hint small">2 certificate ID · 4 documents · har QR apna course</p>
       </header>
 
       {msg && <div className="alert">{msg}</div>}
       {notice && <div className="alert ok">{notice}</div>}
 
       <div className="workspace">
-        <div className="col-form">
-          <CertificateForm
-            form={form}
-            setField={setField}
-            onGenerate={handleGenerate}
-            onSaveReg={saveRegId}
-            onSaveCourses={saveCourses}
-            busy={busy}
-            editing={!!editingId}
-            onCancelEdit={() => { setEditingId(null); setForm({ ...emptyForm, eCertificateID: '' }); }}
-          />
-        </div>
-        <div className="col-preview">
-          <LivePreview form={form} />
-        </div>
+        <CertificateForm
+          form={form}
+          setField={setField}
+          onGenerate={handleGenerate}
+          onSaveReg={saveReg}
+          onSaveCourses={saveCourses}
+          busy={busy}
+          editing={Boolean(editingId)}
+          onCancelEdit={cancelEdit}
+        />
+        <LivePreview form={form} />
       </div>
 
-      <CertificateTable certs={certs} onEdit={handleEdit} onDelete={handleDelete} />
+      <CertificateTable certs={certs} onEdit={startEdit} onDelete={remove} />
     </div>
   );
 }

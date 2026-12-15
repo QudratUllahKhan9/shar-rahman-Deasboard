@@ -1,54 +1,34 @@
-# Certificate Management Dashboard — 4 page, 4 course
+# Dashboard + Backend — 2 certificate ID
 
-Poora chalne wala React + Vite dashboard (certificate generate, preview,
-4-page PDF, QR, verify page) plus backend ke 2 patched files.
+## Backend me kaha update hua (3 files)
 
-```
-src/                        dashboard app (vite)
-backend-patch/models/Certificate.js        <-- apne backend me replace karein
-backend-patch/routes/certificates.js       <-- apne backend me replace karein
-```
+| File | Path apke backend repo me | Kya karna hai |
+|---|---|---|
+| Model | `models/Certificate.js` | replace |
+| Routes | `routes/certificates.js` | replace |
+| NEW helper | `utils/certIds.js` | naya file add karein |
 
-## Ek record, chaar document, chaar course
+Naya schema field: `eCertificateIDHsfa`, `eCertificateIDBls` (+ purana
+`eCertificateID` ab BASE id rakhta hai, jaise `123`). Purane records safe hain —
+suffix khaali ho to `123` se `123-HSFA` / `123-BLS` khud ban jati hain.
 
-| Page | Design | Form field | Default |
-|---|---|---|---|
-| 1 | Red certificate | `courseRed1` | SHA BLS PROVIDER |
-| 2 | Red certificate (2nd) | `courseRed2` | SHA HSFA CPR AED COURSE |
-| 3 | Blue BLS card | `courseBlue` | SHA BLS Provider |
-| 4 | Yellow HSFA card | `courseYellow` | SHA HSFA CPR AED COURSE |
+Backend endpoints:
+- `GET /api/certificates/<id>` — `123` / `123-HSFA` / `123-BLS` teeno chalte hain,
+  jawab me `certificates: [ {hsfa...}, {bls...} ]` + flat fields.
+- `POST /api/certificates` — base id + dono ID leta hai, duplicate check karta hai.
+- `PUT /:id`, `DELETE /:id` — pehle jaisa.
 
-Har course form me apna alag input hai. Ek box badlo → sirf usi page ka text
-badalta hai; page ka colour/design kabhi nahi badalta. BLS/HSFA cards ki
-original artwork me jo title baked tha wo hata diya gaya hai
-(`assets/bg-card-blank.jpg`, `assets/bg-card-hsfa-blank.jpg`), is liye title
-ab live text hai.
+## Dashboard
 
-Har page ka **apna QR** hota hai: `?id=<id>&page=red1|red2|blue|yellow`,
-is liye blue card scan karne par blue card ka course dikhta hai.
-
-## Chalane ka tareeqa
+- "Base eCertificate ID" me `123` likho → neeche dono ID khud ban jati hain:
+  `123-HSFA` aur `123-BLS` (dono editable, dono required, alag honi chahiye).
+- Page 1 red + page 3 blue = BLS ID · Page 2 red + page 4 yellow = HSFA ID.
+- 4-page PDF me har page apni ID ka QR: `?id=123-BLS&c=1` … `?id=123-HSFA&c=4`.
+- Table me ID · HSFA aur ID · BLS alag columns.
 
 ```bash
-cd dashboard
-npm install
-npm run dev        # http://localhost:5173
-npm run build      # production build
+cd dashboard && npm install && npm run dev
 ```
+`.env`: `VITE_API_URL=https://shacpr-rahman-backend.vercel.app`
 
-Backend (Vercel) me `backend-patch` wali dono files apne project me daalein,
-deploy karein, phir dashboard ke `.env` me API URL set karein:
-
-```
-VITE_API_URL=https://shacpr-rahman-backend.vercel.app
-```
-
-Backend fields: `registrationId, courseRed1, courseRed2, courseBlue,
-courseYellow` — POST/PUT aur `GET /api/certificates/:id` teeno me.
-
-## Zaroori
-
-- Purane printed QR (jinke URL me `page=` nahi) verify page par record ka main
-  course dikhayenge. Sahi course ke liye **naya 4-page PDF** print karein.
-- Registration ID aur course names browser ke localStorage me bhi save hote
-  hain (backend field na aaye to bhi preview/PDF consistent rahe).
+Purane printed QR `&c=` ke bagair hain — naya 4-page PDF print karein.
