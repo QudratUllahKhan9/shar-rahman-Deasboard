@@ -1,30 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '../api.js';
-import {
-  courseForPage, PAGE_DOC_LABEL, PAGE_COURSES, PAGE_KIND_BY_NUM, cleanBase,
-} from '../coursePages.js';
+import { PAGE_DOC_LABEL, PAGE_COURSES, cleanBase } from '../coursePages.js';
 
-// QR payload ab SIRF plain number hai:
+// QR payload: bas ek number.
 //
-//   ?id=123&c=1   page 1 red certificate        (BLS)
-//   ?id=123&c=2   page 2 red certificate (2nd)  (HSFA)
-//   ?id=123&c=3   page 3 blue BLS card          (BLS)
-//   ?id=123&c=4   page 4 yellow card            (HSFA)
+//   .../VerifyECertifictae?id=90901   ->  pehla certificate (BLS)
+//   .../VerifyECertifictae?id=90902   ->  doosra certificate (HSFA)
 //
-// `c` = page number. Wahi decide karta hai ki us person ka kaunsa certificate
-// dikhana hai. Alag number (124) = alag person = alag data.
+// Purane links jo `&c=2` ya `&page=red2` le kar aate hain wo bhi chalenge —
+// hum unhe ignore kar dete hain, kyunki number khud bata deta hai kaunsa
+// certificate kholna hai.
 export default function VerifyPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
-  const qrId = searchParams.get('id');
-  const pageKey = (searchParams.get('page') || '').toLowerCase();
-  const pageNum = (searchParams.get('c') || '').trim();
-
-  // suffix aa jaye to bhi kaat do — lookup hamesha base number se
-  const activeId = cleanBase(qrId || id || '');
+  const qrId = cleanBase(searchParams.get('id') || id || '');
 
   const [certs, setCerts] = useState([]);
+  const [meta, setMeta] = useState({ id: '', kind: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [inputId, setInputId] = useState('');
@@ -37,25 +30,11 @@ export default function VerifyPage() {
     setCerts([]);
     try {
       const { data } = await api.get(`/api/certificates/${encodeURIComponent(wanted)}`);
-
-      const all = Array.isArray(data?.certificates) && data.certificates.length
+      const list = Array.isArray(data?.certificates) && data.certificates.length
         ? data.certificates
-        : [{ ...data, kind: PAGE_KIND_BY_NUM[pageNum] || 'bls' }];
-
-      // page number -> us page ka certificate
-      const wantKind = PAGE_KIND_BY_NUM[pageNum] || '';
-      const only = wantKind ? all.filter((c) => c.kind === wantKind) : all;
-      const list = only.length ? only : all;
-
-      const known = PAGE_COURSES.some((p) => p.key === pageKey);
-
-      setCerts(list.map((c) => ({
-        ...c,
-        // QR / page par sirf plain number
-        eCertificateID: cleanBase(c.eCertificateID || wanted),
-        // scanned page ka apna course title (blue page -> courseBlue, etc.)
-        courseName: known ? courseForPage(c, pageKey) : c.courseName,
-      })));
+        : (data?.certificate ? [data.certificate] : [data]);
+      setCerts(list);
+      setMeta({ id: cleanBase(data?.id || wanted), kind: data?.kind || '' });
     } catch {
       setError('Certificate not found. Please check the ID and try again.');
     } finally {
@@ -63,10 +42,10 @@ export default function VerifyPage() {
     }
   };
 
-  useEffect(() => { if (activeId) lookup(activeId); }, [activeId]);
+  useEffect(() => { if (qrId) lookup(qrId); }, [qrId]);
 
   const fmt = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  const knownPage = PAGE_COURSES.some((p) => p.key === pageKey);
+  const pageLabel = (kind) => (kind === 'id2' ? 'Page 2 · Page 4' : 'Page 1 · Page 3');
 
   return (
     <div className="verify-page">
@@ -79,13 +58,11 @@ export default function VerifyPage() {
         {!loading && certs.map((cert, i) => (
           <table className="verify-table" key={`${cert.eCertificateID}-${i}`}>
             <tbody>
-              <tr><th>Certificate</th><td>{i + 1} of {certs.length} · {cert.label || ''}</td></tr>
               <tr><th>Certificate Holder Name</th><td>{cert.holderName}</td></tr>
               <tr><th>Course Name</th><td className="course-value">{cert.courseName}</td></tr>
-              {Array.isArray(cert.documents) && (
+              {Array.isArray(cert.documents) && cert.documents.length > 0 && (
                 <tr><th>Document(s)</th><td>{cert.documents.join(' · ')}</td></tr>
               )}
-              {knownPage && <tr><th>Scanned</th><td>{PAGE_DOC_LABEL[pageKey]}</td></tr>}
               <tr><th>Training Center</th><td>{cert.trainingCenter}</td></tr>
               <tr><th>Certificate Valid From</th><td>{fmt(cert.validFrom)}</td></tr>
               <tr><th>Certificate Expiry Date</th><td>{fmt(cert.expiryDate)}</td></tr>
@@ -93,11 +70,17 @@ export default function VerifyPage() {
                 <th>Certificate Status</th>
                 <td><span className={`pill ${String(cert.status).toLowerCase()}`}>{cert.status}</span></td>
               </tr>
-              <tr><th>eCertificate ID</th><td className="mono">{cert.eCertificateID}</td></tr>
+              <tr><th>eCertificate ID</th><td className="mono">{cleanBase(cert.eCertificateID)}</td></tr>
               {cert.registrationId && <tr><th>Registration ID</th><td className="mono">{cert.registrationId}</td></tr>}
             </tbody>
           </table>
         ))}
+
+        {!loading && !error && meta.id && (
+          <p className="hint small">
+            ID <b className="mono">{meta.id}</b> — {pageLabel(meta.kind)} par chhapa certificate.
+          </p>
+        )}
 
         <div className="manual-lookup">
           <label htmlFor="cert-id-input">Enter eCertificate ID</label>
@@ -105,7 +88,7 @@ export default function VerifyPage() {
             <input
               id="cert-id-input"
               value={inputId}
-              placeholder="123"
+              placeholder="90901"
               onChange={(e) => setInputId(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && lookup(inputId)}
             />

@@ -1,15 +1,13 @@
-// Per-page course titles + WHICH eCertificate ID that page belongs to.
+// TWO plain eCertificate IDs per person — har certificate ka APNA number.
 //
-// One person = TWO course certificates, each with its OWN eCertificate ID,
-// sharing the same holder data:
+//   90901  ->  page 1 red certificate (SHA BLS PROVIDER)        + page 3 blue BLS card
+//   90902  ->  page 2 red certificate (SHA HSFA CPR AED COURSE) + page 4 yellow card
 //
-//   BLS  -> page 1 red certificate  (SHA BLS PROVIDER)   + page 3 blue card
-//   HSFA -> page 2 red certificate  (SHA HSFA CPR AED COURSE) + page 4 yellow card
+// Koi "-BLS" / "-HSFA" suffix nahi, koi "&c=2" parameter nahi. Har certificate —
+// chahe bilkul same dikhe — apna agla number leta hai, isliye har ek ka apna URL:
 //
-// IMPORTANT: the suffix lives ONLY inside the database. Everything the user
-// sees — the printed eCertificateID and the QR payload — carries the PLAIN
-// base id (`123`). Which certificate a scan shows is decided by the page
-// number in the URL (`&c=1 … &c=4`), never by an ID suffix.
+//   .../VerifyECertifictae?id=90901
+//   .../VerifyECertifictae?id=90902
 
 export const PAGE_COURSE_DEFAULTS = {
   red1: 'SHA BLS PROVIDER',
@@ -18,70 +16,60 @@ export const PAGE_COURSE_DEFAULTS = {
   yellow: 'SHA HSFA CPR AED COURSE',
 };
 
+// page -> which ID it prints (id1 = pehla certificate, id2 = doosra certificate)
 export const PAGE_COURSES = [
-  { key: 'red1',   field: 'courseRed1',   page: 'Page 1', design: 'Red certificate',       doc: 'Certificate',               idKind: 'bls',  chip: '#d31027', tone: '#ffffff' },
-  { key: 'red2',   field: 'courseRed2',   page: 'Page 2', design: 'Red certificate (2nd)', doc: 'Certificate (2)',           idKind: 'hsfa', chip: '#d31027', tone: '#ffffff' },
-  { key: 'blue',   field: 'courseBlue',   page: 'Page 3', design: 'Blue BLS card',         doc: 'BLS Provider Card',         idKind: 'bls',  chip: '#1b62a8', tone: '#ffffff' },
-  { key: 'yellow', field: 'courseYellow', page: 'Page 4', design: 'Yellow HSFA card',      doc: 'Heartsaver First Aid Card', idKind: 'hsfa', chip: '#ffd400', tone: '#4a3b00' },
+  { key: 'red1',   field: 'courseRed1',   page: 'Page 1', design: 'Red certificate',       doc: 'Certificate',               idKind: 'id1', chip: '#d31027', tone: '#ffffff' },
+  { key: 'red2',   field: 'courseRed2',   page: 'Page 2', design: 'Red certificate (2nd)', doc: 'Certificate (2)',           idKind: 'id2', chip: '#d31027', tone: '#ffffff' },
+  { key: 'blue',   field: 'courseBlue',   page: 'Page 3', design: 'Blue BLS card',         doc: 'BLS Provider Card',         idKind: 'id1', chip: '#1b62a8', tone: '#ffffff' },
+  { key: 'yellow', field: 'courseYellow', page: 'Page 4', design: 'Yellow HSFA card',      doc: 'Heartsaver First Aid Card', idKind: 'id2', chip: '#ffd400', tone: '#4a3b00' },
 ];
 
 export const PAGE_COURSE_FIELD = PAGE_COURSES.reduce((m, p) => { m[p.key] = p.field; return m; }, {});
 export const PAGE_DOC_LABEL = PAGE_COURSES.reduce((m, p) => { m[p.key] = p.doc; return m; }, {});
 export const PAGE_ID_KIND = PAGE_COURSES.reduce((m, p) => { m[p.key] = p.idKind; return m; }, {});
 
-// Which ID a page prints, and what that certificate is called.
-export const ID_SUFFIX = { bls: '-BLS', hsfa: '-HSFA' };
-export const ID_FIELD = { bls: 'eCertificateIDBls', hsfa: 'eCertificateIDHsfa' };
-export const ID_LABEL = {
-  bls: 'SHA BLS Provider',
-  hsfa: 'SHA HSFA CPR AED COURSE',
-};
+export const ID_FIELD = { id1: 'eCertificateID', id2: 'eCertificateID2' };
+export const ID_LABEL = { id1: 'ID 1 · BLS', id2: 'ID 2 · HSFA' };
 export const ID_DOC_LABEL = {
-  bls: 'Certificate (red) + BLS Provider Card (blue)',
-  hsfa: 'Certificate (red, 2nd) + Heartsaver First Aid Card (yellow)',
+  id1: 'Certificate (red) + BLS Provider Card (blue)',
+  id2: 'Certificate (red, 2nd) + Heartsaver First Aid Card (yellow)',
 };
 
 export const isHsfaCourse = (c) =>
   /hsfa|heartsaver|heart\s*saver|first\s*aid/i.test(c || '');
 
-// `123-BLS` / `123-HSFA` -> `123`
+// purane records me pada hua "-BLS" / "-HSFA" hata deta hai
 export function cleanBase(v) {
   return String(v || '').trim().replace(/-(BLS|HSFA)$/i, '');
 }
 
-export function deriveIds(base) {
-  const b = cleanBase(base);
-  if (!b) return { bls: '', hsfa: '' };
-  return { bls: `${b}-BLS`, hsfa: `${b}-HSFA` };
-}
-
-// which certificate an ID belongs to ('' when it is a plain base id)
-export function kindOfId(id) {
-  const s = String(id || '').trim();
-  if (/-HSFA$/i.test(s)) return 'hsfa';
-  if (/-BLS$/i.test(s)) return 'bls';
-  return '';
-}
-
-// { bls, hsfa } for a form object or a stored record.
+// ek person ke do numbers
 export function resolveIds(record = {}) {
-  const base = cleanBase(record.eCertificateID);
-  const d = deriveIds(base);
-  return {
-    base, // plain "123" — yahi QR me aur print par jaata hai
-    bls: String(record.eCertificateIDBls || '').trim() || d.bls,
-    hsfa: String(record.eCertificateIDHsfa || '').trim() || d.hsfa,
-  };
+  const id1 = cleanBase(record.eCertificateID);
+  const id2 = cleanBase(record.eCertificateID2) || id1; // legacy: sirf ek ID wala record
+  return { id1, id2 };
 }
 
-// The ID printed on EVERY page / carried by every QR is the plain base id.
+// page jo number print karta hai / QR me daalta hai
 export function idForPage(record = {}, pageKey = '') {
-  return resolveIds(record).base;
+  const ids = resolveIds(record);
+  return PAGE_ID_KIND[pageKey] === 'id2' ? ids.id2 : ids.id1;
 }
 
-// page number in the QR URL -> which certificate that scan must show.
-export const PAGE_KIND_BY_NUM = { 1: 'bls', 2: 'hsfa', 3: 'bls', 4: 'hsfa' };
-export const pageKindOf = (pageKey) => PAGE_ID_KIND[pageKey] || '';
+// form me ID 1 likhte hi ID 2 ka suggestion (90901 -> 90902)
+export function nextIdHint(v) {
+  const s = cleanBase(v);
+  if (!/^\d+$/.test(s)) return '';
+  return String(Number(s) + 1);
+}
+
+// which certificate an ID belongs to ('id1' | 'id2')
+export function kindOfId(record = {}, raw = '') {
+  const ids = resolveIds(record);
+  const id = cleanBase(raw);
+  if (id && ids.id2 && id === ids.id2 && ids.id2 !== ids.id1) return 'id2';
+  return 'id1';
+}
 
 function legacyCourses(record) {
   const name = String(record.courseName || '').trim();
@@ -107,7 +95,7 @@ export function resolvePageCourses(record = {}) {
   };
 }
 
-const PAGE_KEYS_OK = (k) => ['red1', 'red2', 'blue', 'yellow'].includes(k);
+const PAGE_KEYS_OK = (k) => PAGE_COURSES.some((p) => p.key === k);
 
 // The course the VERIFY PAGE shows for a scanned page.
 export function courseForPage(record = {}, pageKey = '') {
@@ -115,11 +103,4 @@ export function courseForPage(record = {}, pageKey = '') {
   const own = String(record[PAGE_COURSE_FIELD[pageKey]] || '').trim();
   if (own) return own;
   return resolvePageCourses(record)[pageKey];
-}
-
-// The course a scanned eCertificate ID stands for (bls -> red1, hsfa -> red2).
-export function courseForId(record = {}, id = '') {
-  const kind = kindOfId(id);
-  if (!kind) return '';
-  return courseForPage(record, kind === 'hsfa' ? 'red2' : 'red1');
 }

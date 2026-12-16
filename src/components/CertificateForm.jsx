@@ -1,6 +1,5 @@
 import React from 'react';
 import { PAGE_COURSES, ID_LABEL } from '../coursePages.js';
-// ID_LABEL sirf course rows ke chhote tag ke liye (jo page kis certificate ka hai)
 
 const DESIGNS = [
   { value: 'sha_original',  label: '1 — SHA Original Certificate (red, full page)' },
@@ -17,7 +16,7 @@ function CourseRow({ item, form, setField }) {
       <div className="course-row-body">
         <label htmlFor={`f-${item.field}`}>
           {item.design}
-          <span className="id-tag">{ID_LABEL[item.idKind]} ID</span>
+          <span className="id-tag">{ID_LABEL[item.idKind]} par chhapta hai</span>
         </label>
         <input
           id={`f-${item.field}`}
@@ -31,7 +30,7 @@ function CourseRow({ item, form, setField }) {
 }
 
 export default function CertificateForm({
-  form, setField, onGenerate, onSaveReg, onSaveCourses, busy, editing, onCancelEdit,
+  form, setField, onGenerate, onSaveReg, onSaveCourses, onAutoIds, busy, editing, onCancelEdit,
 }) {
   return (
     <div className="card">
@@ -87,22 +86,43 @@ export default function CertificateForm({
         </div>
       </div>
 
-      <label htmlFor="f-ecert">Base eCertificate ID</label>
-      <input
-        id="f-ecert"
-        value={form.eCertificateID}
-        onChange={(e) => setField('eCertificateID', e.target.value)}
-        placeholder="123"
-      />
+      <h3 className="section-title">🔢 eCertificate ID — do certificate, do number</h3>
+      <div className="id-pair">
+        <div>
+          <label htmlFor="f-id1">ID 1 — page 1 red + page 3 blue</label>
+          <input
+            id="f-id1"
+            value={form.eCertificateID || ''}
+            onChange={(e) => setField('eCertificateID', e.target.value)}
+            placeholder="90901"
+          />
+        </div>
+        <div>
+          <label htmlFor="f-id2">ID 2 — page 2 red + page 4 yellow</label>
+          <input
+            id="f-id2"
+            value={form.eCertificateID2 || ''}
+            onChange={(e) => setField('eCertificateID2', e.target.value)}
+            placeholder="90902"
+          />
+        </div>
+      </div>
+      <div className="quick-pick">
+        <button type="button" className="btn tiny" onClick={onAutoIds}>
+          🔁 Next free numbers
+        </button>
+        <span className="hint small">
+          Khali chhodo to save karte waqt server khud agle do number de dega.
+        </span>
+      </div>
       <p className="hint small">
-        Base likho (jaise <b>123</b>) — neeche dono ID khud ban jaati hain:
-        <b> 123-HSFA</b> aur <b>123-BLS</b>.
-      </p>
-
-      <p className="hint small">
-        Andar se dono certificate banti hain, lekin <b>QR aur print par sirf plain
-        number</b> jaata hai — koi <b>-BLS</b> / <b>-HSFA</b> suffix nahi. Kaunsa
-        certificate dikhega, wo QR ke page number se decide hota hai.
+        Har copy ka <b>apna plain number</b>. QR me bas yahi jaata hai:
+        <br />
+        <code>…/VerifyECertifictae?id={form.eCertificateID || '90901'}</code>
+        <br />
+        <code>…/VerifyECertifictae?id={form.eCertificateID2 || '90902'}</code>
+        <br />
+        Koi <b>-BLS / -HSFA</b> suffix nahi, koi <b>&amp;c=2</b> nahi.
       </p>
 
       <h3 className="section-title">🎨 Course name — har page ka apna</h3>

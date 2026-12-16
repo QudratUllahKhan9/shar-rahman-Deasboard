@@ -6,7 +6,7 @@ import CertificateTable from './components/CertificateTable.jsx';
 import { emptyForm } from './emptyForm.js';
 import { getRegId, setRegId, hydrateRegIds } from './regStore.js';
 import { getPageCourses, setPageCourses, hydratePageCourses } from './courseStore.js';
-import { PAGE_COURSES, deriveIds, cleanBase, resolveIds } from './coursePages.js';
+import { PAGE_COURSES, nextIdHint, cleanBase, resolveIds } from './coursePages.js';
 
 const PAGE_FIELDS = PAGE_COURSES.map((p) => p.field);
 
@@ -32,11 +32,9 @@ export default function App() {
   const setField = (k, v) => {
     setForm((f) => {
       const next = { ...f, [k]: v };
-      // base ID likho -> dono certificate ID khud ban jati hain
-      if (k === 'eCertificateID') {
-        const d = deriveIds(v);
-        next.eCertificateIDHsfa = d.hsfa;
-        next.eCertificateIDBls = d.bls;
+      // ID 1 likho -> ID 2 khud agla number (90901 -> 90902)
+      if (k === 'eCertificateID' && !String(f.eCertificateID2 || '').trim()) {
+        next.eCertificateID2 = nextIdHint(v);
       }
       return next;
     });
@@ -44,6 +42,19 @@ export default function App() {
     if (k === 'registrationId') {
       setRegId(cleanBase(form.eCertificateID), v);
       setNotice('');
+    }
+  };
+
+  // server se agle do free number
+  const fillAutoIds = async () => {
+    try {
+      const { data } = await api.get('/api/certificates/next-id', {
+        params: form.eCertificateID ? { start: cleanBase(form.eCertificateID) } : {},
+      });
+      setForm((f) => ({ ...f, eCertificateID: data.id1, eCertificateID2: data.id2 }));
+      setNotice(`✅ Agle do number: ${data.id1} aur ${data.id2}`);
+    } catch {
+      setMsg('⚠ Next ID nahi mila — server check karein.');
     }
   };
 
@@ -62,27 +73,27 @@ export default function App() {
       expiryDate: f.expiryDate,
       status: f.status || 'Active',
       template: f.template || 'sha_original',
-      eCertificateID: cleanBase(f.eCertificateID),
-      eCertificateIDHsfa: ids.hsfa,
-      eCertificateIDBls: ids.bls,
+      // do plain numbers — koi suffix nahi
+      eCertificateID: ids.id1,
+      eCertificateID2: ids.id2 === ids.id1 ? '' : ids.id2,
     };
   };
 
   const handleGenerate = async () => {
-    const ids = resolveIds(form);
-    if (!cleanBase(form.eCertificateID)) return setMsg('⚠ Base eCertificate ID required.');
-    if (!ids.hsfa || !ids.bls) return setMsg('⚠ Base eCertificate ID se dono internal ID nahi bani.');
     setBusy(true); setMsg(''); setNotice('');
     const body = payloadOf(form);
     try {
       if (editingId) await api.put(`/api/certificates/${editingId}`, body);
       else await api.post('/api/certificates', body);
-      setPageCourses(body.eCertificateID, {
+      setPageCourses(body.eCertificateID || body.eCertificateID2 || '', {
         red1: body.courseRed1, red2: body.courseRed2,
         blue: body.courseBlue, yellow: body.courseYellow,
       });
       setRegId(body.eCertificateID, body.registrationId);
-      setNotice(`✅ Saved — eCertificate ID ${ids.base || body.eCertificateID}. QR me sirf yahi number jaata hai, koi suffix nahi.`);
+      setNotice(
+        `✅ Saved — ID 1 = ${body.eCertificateID || 'auto'}, ID 2 = ${body.eCertificateID2 || 'auto'}. ` +
+        'Har QR me bas apna number jaata hai.'
+      );
       setEditingId(null);
       await loadCerts();
     } catch (e) {
@@ -107,9 +118,8 @@ export default function App() {
       validFrom: String(c.validFrom || '').slice(0, 10),
       expiryDate: String(c.expiryDate || '').slice(0, 10),
       status: c.status || 'Active',
-      eCertificateID: cleanBase(c.eCertificateID),
-      eCertificateIDHsfa: ids.hsfa,
-      eCertificateIDBls: ids.bls,
+      eCertificateID: ids.id1,
+      eCertificateID2: ids.id2 === ids.id1 ? '' : ids.id2,
       template: c.template || 'sha_original',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -144,7 +154,9 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <h1>🎓 Certificate Management Dashboard</h1>
-        <p className="hint small">2 certificate ID · 4 documents · har QR apna course</p>
+        <p className="hint small">
+          2 certificates · 2 plain ID · 4 documents · har QR me sirf apna number
+        </p>
       </header>
 
       {msg && <div className="alert">{msg}</div>}
@@ -157,6 +169,7 @@ export default function App() {
           onGenerate={handleGenerate}
           onSaveReg={saveReg}
           onSaveCourses={saveCourses}
+          onAutoIds={fillAutoIds}
           busy={busy}
           editing={Boolean(editingId)}
           onCancelEdit={cancelEdit}

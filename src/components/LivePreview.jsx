@@ -29,7 +29,7 @@ function Thumb({ page, qr }) {
       <figcaption>
         {page.title}
         <br />
-        <small className="qr-note">QR → {verifyUrl(page.id, page.qrPage)}</small>
+        <small className="qr-note">QR → {verifyUrl(page.id)}</small>
       </figcaption>
     </figure>
   );
@@ -45,26 +45,26 @@ export default function LivePreview({ form }) {
   const meta = TEMPLATE_META[form.template] || TEMPLATE_META.sha_original;
   const T = meta.component;
 
-  // one QR per page, built on that page's OWN eCertificate ID
+  // page 1/3 = ID 1, page 2/4 = ID 2 — har QR me bas apna number
   useEffect(() => {
     let alive = true;
     (async () => {
       const next = {};
       for (const key of ['red1', 'red2', 'blue', 'yellow']) {
-        next[key] = await makeVerifyQr(idForPage(form, key), key);
+        next[key] = await makeVerifyQr(idForPage(form, key));
       }
       if (alive) setQrs(next);
     })();
     return () => { alive = false; };
-  }, [form.eCertificateID, form.eCertificateIDBls, form.eCertificateIDHsfa]);
+  }, [form.eCertificateID, form.eCertificateID2]);
 
   const singleId = idForPage(form, meta.qrPage);
   const singleData =
     form.template === 'sha_card'
-      ? { ...form, courseName: courses.blue, eCertificateID: ids.base }
+      ? { ...form, courseName: courses.blue, eCertificateID: ids.id1 }
       : form.template === 'sha_card_hsfa'
-        ? { ...form, courseName: courses.yellow, eCertificateID: ids.base }
-        : { ...form, courseName: courses.red1, eCertificateID: ids.base };
+        ? { ...form, courseName: courses.yellow, eCertificateID: ids.id2 }
+        : { ...form, courseName: courses.red1, eCertificateID: ids.id1 };
 
   const pages = bundlePages(form);
 
@@ -92,7 +92,7 @@ export default function LivePreview({ form }) {
   };
 
   const downloadQr = async () => {
-    const canvas = await QRCode.toCanvas(verifyUrl(singleId, meta.qrPage), {
+    const canvas = await QRCode.toCanvas(verifyUrl(singleId), {
       width: 1024, margin: 2, errorCorrectionLevel: 'M',
     });
     const a = document.createElement('a');
@@ -105,8 +105,9 @@ export default function LivePreview({ form }) {
     <div className="card preview-card">
       <h2>👁 Live Preview — {meta.label}</h2>
       <p className="hint">
-        QR me sirf <b>{ids.base || '—'}</b> jaata hai — koi <b>-BLS</b> / <b>-HSFA</b>{' '}
-        suffix nahi. Har page ka course alag, scan par wahi course dikhta hai.
+        Page 1 + 3 par <b>ID 1 = {ids.id1 || '—'}</b> · page 2 + 4 par{' '}
+        <b>ID 2 = {ids.id2 || '—'}</b>. QR me sirf yahi number jaata hai — koi{' '}
+        <b>c=</b>, <b>page=</b> ya <b>-BLS / -HSFA</b> suffix nahi.
       </p>
       <div
         className="preview-stage"
