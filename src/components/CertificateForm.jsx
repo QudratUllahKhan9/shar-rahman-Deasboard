@@ -1,5 +1,6 @@
 import React from 'react';
 import { PAGE_COURSES, ID_LABEL } from '../coursePages.js';
+// ID_LABEL sirf course rows ke chhote tag ke liye (jo page kis certificate ka hai)
 
 const DESIGNS = [
   { value: 'sha_original',  label: '1 — SHA Original Certificate (red, full page)' },
@@ -98,29 +99,10 @@ export default function CertificateForm({
         <b> 123-HSFA</b> aur <b>123-BLS</b>.
       </p>
 
-      <div className="id-pair">
-        <div>
-          <label htmlFor="f-ecert-hsfa">eCertificate ID — SHA HSFA CPR AED COURSE (required)</label>
-          <input
-            id="f-ecert-hsfa"
-            value={form.eCertificateIDHsfa || ''}
-            onChange={(e) => setField('eCertificateIDHsfa', e.target.value)}
-            placeholder="123-HSFA"
-          />
-        </div>
-        <div>
-          <label htmlFor="f-ecert-bls">eCertificate ID — SHA BLS Provider (required)</label>
-          <input
-            id="f-ecert-bls"
-            value={form.eCertificateIDBls || ''}
-            onChange={(e) => setField('eCertificateIDBls', e.target.value)}
-            placeholder="123-BLS"
-          />
-        </div>
-      </div>
       <p className="hint small">
-        Dono ID alag aur unique honi chahiye. HSFA ID → page 2 red + page 4 yellow ·
-        BLS ID → page 1 red + page 3 blue. Data dono par same rehta hai.
+        Andar se dono certificate banti hain, lekin <b>QR aur print par sirf plain
+        number</b> jaata hai — koi <b>-BLS</b> / <b>-HSFA</b> suffix nahi. Kaunsa
+        certificate dikhega, wo QR ke page number se decide hota hai.
       </p>
 
       <h3 className="section-title">🎨 Course name — har page ka apna</h3>

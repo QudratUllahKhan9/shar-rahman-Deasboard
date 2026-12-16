@@ -11,8 +11,10 @@ export const emptyForm = {
   validFrom: '2026-11-04',
   expiryDate: '2028-11-04',
   status: 'Active',
-  // BASE id — se dono certificate ID banti hain (…-HSFA aur …-BLS)
+  // BASE id — user/QR sirf yahi dekhta hai (112290).
+  // Andar ke do suffix (…-HSFA / …-BLS) sirf database lookup ke liye hain,
   eCertificateID: '112290',
+  // …print ya QR par kabhi nahi jaate.
   eCertificateIDHsfa: '112290-HSFA',
   eCertificateIDBls: '112290-BLS',
   template: 'sha_original',

@@ -1,22 +1,22 @@
 import QRCode from 'qrcode';
-import { idForPage, PAGE_ID_KIND } from './coursePages.js';
+import { idForPage, PAGE_ID_KIND, cleanBase } from './coursePages.js';
 
-// Dynamic verification URL. The QR carries the ID of THE CERTIFICATE it is
-// printed on, plus which document of that certificate it is:
+// Dynamic verification URL. The QR now carries ONLY the plain number:
 //
-//   ?id=123-BLS&c=1    page 1 red certificate (SHA BLS PROVIDER)
-//   ?id=123-HSFA&c=2   page 2 red certificate (SHA HSFA CPR AED COURSE)
-//   ?id=123-BLS&c=3    page 3 blue BLS Provider card
-//   ?id=123-HSFA&c=4   page 4 yellow Heartsaver First Aid card
+//   ?id=123&c=1    page 1 red certificate (SHA BLS PROVIDER)
+//   ?id=123&c=2    page 2 red certificate (SHA HSFA CPR AED COURSE)
+//   ?id=123&c=3    page 3 blue BLS Provider card
+//   ?id=123&c=4    page 4 yellow Heartsaver First Aid card
 //
-// `?id=123` (base, no suffix) lists BOTH certificates with the same data.
+// No "-BLS" / "-HSFA" suffix anywhere. A different number (124) = a different
+// person, so a scan of 123 and a scan of 124 load two different records.
 export const VERIFY_BASE = 'https://shacpr-org-se.vercel.app/Certificates/VerifyECertifictae';
 
 export const PAGE_KEYS = ['red1', 'red2', 'blue', 'yellow'];
 export const PAGE_NUM = { red1: '1', red2: '2', blue: '3', yellow: '4' };
 
 export function verifyUrl(eCertificateID, page = '') {
-  const id = encodeURIComponent(String(eCertificateID || '').trim());
+  const id = encodeURIComponent(cleanBase(eCertificateID));
   const n = PAGE_NUM[page];
   const p = n ? `&c=${n}&page=${page}` : '';
   return `${VERIFY_BASE}?id=${id}${p}`;
@@ -40,4 +40,4 @@ export async function makeRecordQrs(record = {}) {
   return out;
 }
 
-export { idForPage, PAGE_ID_KIND };
+export { idForPage, PAGE_ID_KIND, cleanBase };

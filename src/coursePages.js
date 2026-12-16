@@ -3,11 +3,13 @@
 // One person = TWO course certificates, each with its OWN eCertificate ID,
 // sharing the same holder data:
 //
-//   BLS id   -> page 1 red certificate  (SHA BLS PROVIDER)   + page 3 blue card
-//   HSFA id  -> page 2 red certificate  (SHA HSFA CPR AED COURSE) + page 4 yellow card
+//   BLS  -> page 1 red certificate  (SHA BLS PROVIDER)   + page 3 blue card
+//   HSFA -> page 2 red certificate  (SHA HSFA CPR AED COURSE) + page 4 yellow card
 //
-// Base id `123` derives `123-BLS` and `123-HSFA` automatically; both are
-// editable in the form and both are required + unique.
+// IMPORTANT: the suffix lives ONLY inside the database. Everything the user
+// sees — the printed eCertificateID and the QR payload — carries the PLAIN
+// base id (`123`). Which certificate a scan shows is decided by the page
+// number in the URL (`&c=1 … &c=4`), never by an ID suffix.
 
 export const PAGE_COURSE_DEFAULTS = {
   red1: 'SHA BLS PROVIDER',
@@ -66,16 +68,20 @@ export function resolveIds(record = {}) {
   const base = cleanBase(record.eCertificateID);
   const d = deriveIds(base);
   return {
+    base, // plain "123" — yahi QR me aur print par jaata hai
     bls: String(record.eCertificateIDBls || '').trim() || d.bls,
     hsfa: String(record.eCertificateIDHsfa || '').trim() || d.hsfa,
   };
 }
 
-// The ID printed in a page's QR.
+// The ID printed on EVERY page / carried by every QR is the plain base id.
 export function idForPage(record = {}, pageKey = '') {
-  const ids = resolveIds(record);
-  return PAGE_ID_KIND[pageKey] === 'hsfa' ? ids.hsfa : ids.bls;
+  return resolveIds(record).base;
 }
+
+// page number in the QR URL -> which certificate that scan must show.
+export const PAGE_KIND_BY_NUM = { 1: 'bls', 2: 'hsfa', 3: 'bls', 4: 'hsfa' };
+export const pageKindOf = (pageKey) => PAGE_ID_KIND[pageKey] || '';
 
 function legacyCourses(record) {
   const name = String(record.courseName || '').trim();

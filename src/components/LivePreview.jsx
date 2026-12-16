@@ -61,10 +61,10 @@ export default function LivePreview({ form }) {
   const singleId = idForPage(form, meta.qrPage);
   const singleData =
     form.template === 'sha_card'
-      ? { ...form, courseName: courses.blue, eCertificateID: ids.bls }
+      ? { ...form, courseName: courses.blue, eCertificateID: ids.base }
       : form.template === 'sha_card_hsfa'
-        ? { ...form, courseName: courses.yellow, eCertificateID: ids.hsfa }
-        : { ...form, courseName: courses.red1, eCertificateID: ids.bls };
+        ? { ...form, courseName: courses.yellow, eCertificateID: ids.base }
+        : { ...form, courseName: courses.red1, eCertificateID: ids.base };
 
   const pages = bundlePages(form);
 
@@ -105,8 +105,8 @@ export default function LivePreview({ form }) {
     <div className="card preview-card">
       <h2>👁 Live Preview — {meta.label}</h2>
       <p className="hint">
-        Do certificate ID: <b>{ids.hsfa || '—HSFA'}</b> (HSFA pages) aur{' '}
-        <b>{ids.bls || '—BLS'}</b> (BLS pages). Data same, course alag.
+        QR me sirf <b>{ids.base || '—'}</b> jaata hai — koi <b>-BLS</b> / <b>-HSFA</b>{' '}
+        suffix nahi. Har page ka course alag, scan par wahi course dikhta hai.
       </p>
       <div
         className="preview-stage"

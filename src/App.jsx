@@ -71,10 +71,7 @@ export default function App() {
   const handleGenerate = async () => {
     const ids = resolveIds(form);
     if (!cleanBase(form.eCertificateID)) return setMsg('⚠ Base eCertificate ID required.');
-    if (!ids.hsfa || !ids.bls) return setMsg('⚠ Dono eCertificate ID (HSFA + BLS) required hain.');
-    if (ids.hsfa.toLowerCase() === ids.bls.toLowerCase()) {
-      return setMsg('⚠ HSFA aur BLS ID alag alag hone chahiye.');
-    }
+    if (!ids.hsfa || !ids.bls) return setMsg('⚠ Base eCertificate ID se dono internal ID nahi bani.');
     setBusy(true); setMsg(''); setNotice('');
     const body = payloadOf(form);
     try {
@@ -85,7 +82,7 @@ export default function App() {
         blue: body.courseBlue, yellow: body.courseYellow,
       });
       setRegId(body.eCertificateID, body.registrationId);
-      setNotice(`✅ Saved — ${ids.hsfa} aur ${ids.bls} (data same, course alag).`);
+      setNotice(`✅ Saved — eCertificate ID ${ids.base || body.eCertificateID}. QR me sirf yahi number jaata hai, koi suffix nahi.`);
       setEditingId(null);
       await loadCerts();
     } catch (e) {

@@ -45,38 +45,40 @@ export async function exportNodeAsPdf(node, eCertificateID) {
 //   page 3  BLUE BLS card        courseBlue   ID …-BLS    (SHA BLS Provider)
 //   page 4  YELLOW HSFA card     courseYellow ID …-HSFA   (SHA HSFA CPR AED COURSE)
 //
-// Each page carries the QR of ITS OWN eCertificate ID, so scanning page 1 and
-// page 2 resolves to two DIFFERENT certificates (123-BLS / 123-HSFA) that show
-// the same holder data with their own course.
+// Each page prints the PLAIN base id ("123") and its QR carries that same
+// number: ?id=123&c=1 … &c=4. The page number picks WHICH certificate of that
+// person is displayed, so page 1 and page 2 show different courses while the
+// printed ID stays the clean number. A different number (124) = different person.
 export function bundlePages(record = {}) {
   const c = resolvePageCourses(record);
   const ids = resolveIds(record);
+  const baseId = ids.base; // plain "123" — QR aur print dono par yahi
   const base = { ...record };
 
   return [
     {
-      key: 'p1', qrPage: 'red1', kind: 'cert', colour: 'red', id: ids.bls,
-      title: `Page 1 · Red certificate — ${c.red1} (${ids.bls || 'no ID'})`,
+      key: 'p1', qrPage: 'red1', kind: 'cert', colour: 'red', id: baseId,
+      title: `Page 1 · Red certificate — ${c.red1} (${baseId || 'no ID'})`,
       Component: TemplateShaOriginal,
-      data: { ...base, courseRed1: c.red1, courseName: c.red1, eCertificateID: ids.bls },
+      data: { ...base, courseRed1: c.red1, courseName: c.red1, eCertificateID: baseId },
     },
     {
-      key: 'p2', qrPage: 'red2', kind: 'cert', colour: 'red', id: ids.hsfa,
-      title: `Page 2 · Red certificate — ${c.red2} (${ids.hsfa || 'no ID'})`,
+      key: 'p2', qrPage: 'red2', kind: 'cert', colour: 'red', id: baseId,
+      title: `Page 2 · Red certificate — ${c.red2} (${baseId || 'no ID'})`,
       Component: TemplateShaOriginal,
-      data: { ...base, courseRed2: c.red2, courseName: c.red2, eCertificateID: ids.hsfa },
+      data: { ...base, courseRed2: c.red2, courseName: c.red2, eCertificateID: baseId },
     },
     {
-      key: 'p3', qrPage: 'blue', kind: 'card', colour: 'blue', id: ids.bls,
-      title: `Page 3 · Blue BLS card — ${c.blue} (${ids.bls || 'no ID'})`,
+      key: 'p3', qrPage: 'blue', kind: 'card', colour: 'blue', id: baseId,
+      title: `Page 3 · Blue BLS card — ${c.blue} (${baseId || 'no ID'})`,
       Component: TemplateShaCard,
-      data: { ...base, courseBlue: c.blue, courseName: c.blue, eCertificateID: ids.bls },
+      data: { ...base, courseBlue: c.blue, courseName: c.blue, eCertificateID: baseId },
     },
     {
-      key: 'p4', qrPage: 'yellow', kind: 'card', colour: 'yellow', id: ids.hsfa,
-      title: `Page 4 · Yellow HSFA card — ${c.yellow} (${ids.hsfa || 'no ID'})`,
+      key: 'p4', qrPage: 'yellow', kind: 'card', colour: 'yellow', id: baseId,
+      title: `Page 4 · Yellow HSFA card — ${c.yellow} (${baseId || 'no ID'})`,
       Component: TemplateShaCardHsfa,
-      data: { ...base, courseYellow: c.yellow, courseName: c.yellow, eCertificateID: ids.hsfa },
+      data: { ...base, courseYellow: c.yellow, courseName: c.yellow, eCertificateID: baseId },
     },
   ];
 }
